@@ -10,7 +10,7 @@ function Player(count, url, split, gate, ahead = 14) {
   const unpack = () => {
     const near = i => i >= at - (dir > 0 ? 5 : ahead) && i <= at + (dir > 0 ? ahead : 5);
     for (const [i, b] of ready) if (!near(i) && ready.size > 4) { b.close(); ready.delete(i) }
-    if (busy.size > 3) return;
+    if (dead || busy.size > 3) return;                                            // a stopped player must not go on unpacking
     for (let d = 0; d <= ahead; d++) for (const i of [Math.round(at) + d * dir, Math.round(at) - d * dir]) if (near(i) && blobs[i] && !ready.has(i) && !busy.has(i)) {
       busy.add(i); createImageBitmap(blobs[i]).then(b => { b.__n = i; dead ? b.close() : ready.set(i, b) }, () => { delete blobs[i] }).finally(() => { busy.delete(i); unpack() }); if (busy.size > 3) return }
     if (!ready.size && !busy.size) { let best = -1; blobs.forEach((_, i) => { if (best < 0 || Math.abs(i - at) < Math.abs(best - at)) best = i }); if (best >= 0) { busy.add(best); createImageBitmap(blobs[best]).then(b => { b.__n = best; ready.set(best, b) }, () => { delete blobs[best] }).finally(() => busy.delete(best)) } }

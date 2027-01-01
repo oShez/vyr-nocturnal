@@ -38,8 +38,8 @@ function fit() { const r = Math.min(devicePixelRatio || 1, upright.matches ? 3 :
 function paint(t, dt) {
   let f = frameAt(p) - (LAST - OUT) * spin * spin * (3 - 2 * spin); f += (Math.round(f) - f) * clamp(rest / .15);   // at rest, settle on one clean frame
   const W = c.width, H = c.height;
-  // lights: edge = only the rim is left, black = nothing is, dark = the glow is showing until the switch at .77
-  const edge = ease(p, .42, .46), black = ease(p, .46, .48); dark = clamp(dark + (p > .42 && p < .77 && !held ? 1 : -1) * dt / .12);
+  // lights: edge = only the rim is left, black = nothing is, dark = the glow is showing until the switch at .757
+  const edge = ease(p, .42, .46), black = ease(p, .46, .48); dark = clamp(dark + (p > .42 && p < .757 && !held ? 1 : -1) * dt / .12);
   if (p > .2 && p < .8) { still('edgeB' + kind); still('ink' + kind); still('heart' + kind) }
   let [A, B, mix] = reel.at(f); const stop = [0, BACK, CLOSE, OUT, LAST].find(s => Math.abs(s - f) < .01), sharp = stop !== undefined && lit && rest > .12 && still('big' + kind + String(stop).padStart(3, '0')); if (sharp) [A, B] = [sharp];
   if (!A) return;
@@ -72,13 +72,13 @@ function paint(t, dt) {
 }
 const on = (id, v) => $(id).classList.toggle('on', v), sizes = $('sizes'), jump = $('jump');
 function page() {                                                              // runs even when the film is off screen, so a fast jump can't leave anything stuck
-  const past = scrollY > film.offsetHeight - innerHeight * .6, low = past && upright.matches, edge = sizes.getBoundingClientRect(), y = low ? innerHeight - 40 : 36, blue = edge.top < y ? edge.bottom > y : p > .889;
-  on('first', p < .05); const night = p > .69 && p < .768; on('heart', night); on('lights', night); stage.classList.toggle('dark', night); if (!night && held) lamp(false); c.classList.toggle('hand', want >= .955); on('truth', p > .772 && p < .83); on('order', p > .945); on('turn', p > .945);
+  const past = scrollY > film.offsetHeight - innerHeight * .6, low = past && upright.matches, edge = sizes.getBoundingClientRect(), under = $('chart').getBoundingClientRect(), y = low ? innerHeight - 40 : 36, blue = edge.top < y ? edge.bottom > y : p > .889;
+  on('first', p < .05); const night = p > .69 && p < .755; on('heart', night); on('lights', night); stage.classList.toggle('dark', night); if (!night && held) lamp(false); c.classList.toggle('hand', want >= .955); on('truth', p > .759 && p < .836); on('order', p > .945); on('turn', p > .945);
   $('big').style.opacity = 1 - ease(p, .04, .085); const rise = ease(p, .83, .9); $('flood').style.transform = `translateY(${(1 - rise) * (innerWidth * .19 + 4) - rise * stage.offsetHeight}px)`;
   $('top').classList.toggle('on', p > .085 && !past && (p < .44 || p > .69)); $('top').classList.toggle('navy', blue);
-  jump.classList.toggle('off', past ? low && !pick() && edge.bottom >= innerHeight / 2 : want > .9 || (p > .44 && p < .69));   /* with no size chosen it keeps off the size guide */ jump.classList.toggle('low', past); jump.classList.toggle('navy', blue);
+  jump.classList.toggle('off', past ? low ? !pick() && edge.bottom >= innerHeight / 2 : under.top < 80 && under.bottom > 0 : want > .9 || (p > .44 && p < .69));   /* it keeps off the size guide: on phones until a size is chosen, elsewhere while the chart is under it */ jump.classList.toggle('low', past); jump.classList.toggle('navy', blue);
   const H = stage.offsetHeight, h = Math.max(H, innerWidth * 2), pin = H * .12, hem = (H - h) * .05 + h * .54;   // on phones, shrink the hoodie to end where the panel starts
-  const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - pin) / (hem - pin)) : 1; c.style.transform = size * short === 1 ? '' : `scale(${size * short})`;   // the hoodie is drawn at the chosen size's real length
+  const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - 12 - pin) / (hem - pin)) : 1; c.style.transform = size * short === 1 ? '' : `scale(${size * short})`;   // the hoodie is drawn at the chosen size's real length
 }
 const end = () => film.offsetHeight - stage.offsetHeight, read = () => { const e = end(); if (tall && Math.abs(e - tall) > 1 && inside) scrollTo(0, want * e); tall = e; inside = scrollY <= e + 1; want = clamp(scrollY / e) }   /* turning the phone keeps your place */, intro = performance.now();
 let awake = true; const wake = () => { if (!awake) { awake = true; last = performance.now(); requestAnimationFrame(loop) } };   // below the film nothing moves, so the loop sleeps until something does
@@ -101,8 +101,8 @@ function back(v) { if (spinTo !== v) { spinTo = v; $('turn').textContent = v ? '
 function update() {
   const s = pick(), n = NAMES.indexOf(s), total = form.elements.get.value === 'deliver' ? 100 : 90; form.classList.remove('nudge'); long = [26, 27, 28, 29][n] || 0;
   $('pay').textContent = !s ? 'Choose a size' : CHECKOUT ? `Buy size ${s}, RM${total}` : 'Orders aren’t open yet'; $('pay').classList.toggle('shut', !!s && !CHECKOUT);
-  jump.textContent = CHECKOUT ? (s ? `Buy size ${s}, RM${total}` : 'Buy, RM90') : s ? `Size ${s}, RM${total}` : 'See sizes, RM90';
-  $('note').textContent = (total === 100 ? 'RM90 hoodie, RM10 delivery.' : 'Free from Sunway Campus, Bandar Sunway.') + (CHECKOUT ? '' : s ? ' This page will remember your size.' : ' Orders aren’t open yet.');
+  jump.textContent = (CHECKOUT ? s ? `Buy size ${s}` : 'Buy' : s ? `Size ${s}` : 'See sizes') + ', RM90';   // the hoodie's own price. The total shows where delivery is chosen
+  $('note').textContent = (total === 100 ? 'RM100 with delivery.' : 'RM90, collected from Sunway Campus, Bandar Sunway.') + (CHECKOUT ? '' : s ? ' This page will remember your size.' : ' Orders aren’t open yet.');
   $('fit').textContent = s ? `${chart[0][n].textContent} ${cm ? 'cm' : 'inches'} across the chest, ${chart[1][n].textContent} long.` : 'Relaxed cut, dropped shoulders.';
   all('button[data-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === s));
   chart.forEach(r => r.forEach((d, i) => d.classList.toggle('on', i === n)));
@@ -119,24 +119,24 @@ form.onsubmit = e => {
 };
 $('turn').onclick = () => back(spinTo ? 0 : 1);
 
-// ---------- dragging sideways turns the hoodie, front to back and no further
+// ---------- dragging sideways turns the hoodie, front to back and no further. Either direction works: k says which way this drag counts
 c.onpointerdown = e => { if (want >= .955 && e.isPrimary && !e.button && (e.pointerType !== 'touch' || (e.clientX > 24 && e.clientX < innerWidth - 24))) grab = { x: e.clientX, y: e.clientY, u: spin * spin * (3 - 2 * spin), at: e.clientX, t: e.timeStamp, v: 0 } };   // the screen edges belong to the phone's back gesture
 c.onpointermove = e => {
   if (!grab || !e.isPrimary) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
-  if (!grab.on) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { grab.on = true; grab.x = e.clientX; c.setPointerCapture(e.pointerId) } else if (Math.abs(dy) > 8) grab = null; return }
+  if (!grab.on) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { grab.on = true; grab.k = Math.sign(dx) * (grab.u < .01 ? 1 : grab.u > .99 ? -1 : Math.sign(dx)); grab.x = e.clientX; c.setPointerCapture(e.pointerId) } else if (Math.abs(dy) > 8) grab = null; return }
   if (e.timeStamp > grab.t) grab.v = (e.clientX - grab.at) / (e.timeStamp - grab.t); grab.at = e.clientX; grab.t = e.timeStamp;
-  spin = .5 - Math.sin(Math.asin(1 - 2 * clamp(grab.u + dx / Math.min(.7 * innerWidth, 480))) / 3);   // undoes the easing in paint(), so the cloth stays under the finger
+  spin = .5 - Math.sin(Math.asin(1 - 2 * clamp(grab.u + grab.k * dx / Math.min(.7 * innerWidth, 480))) / 3);   // undoes the easing in paint(), so the cloth stays under the finger
 };
 c.onpointerup = c.onpointercancel = c.onlostpointercapture = e => {
-  const g = grab; grab = null; if (!g?.on) return; const dx = g.at - g.x, v = e.timeStamp - g.t > 80 ? 0 : g.v;
-  back(g.u < .01 && dx < -40 ? 1 : g.u > .99 && dx > 40 ? 0 : Math.abs(v) > .4 ? +(v > 0) : +(spin > .5));   // a swipe the "wrong" way still turns it
+  const g = grab; grab = null; if (!g?.on) return; const v = e.timeStamp - g.t > 80 ? 0 : g.v * g.k;
+  back(Math.abs(v) > .4 ? +(v > 0) : +(spin > .5));
 };
 
 // ---------- holding the black screen puts the lights on
-let fuse = 0;
+let fuse = 0, flash = 0;
 function lamp(v) { held = v; $('lights').setAttribute('aria-pressed', v) }
-stage.onpointerdown = e => { if (stage.classList.contains('dark') && e.isPrimary && !e.button) { clearTimeout(fuse); fuse = setTimeout(() => { fuse = 0; lamp(true) }, 120) } };
-stage.onpointerup = () => { if (!stage.classList.contains('dark')) return; if (fuse) { clearTimeout(fuse); fuse = 0; lamp(true); setTimeout(() => lamp(false), 500) } else lamp(false) };   // a quick tap flashes them
+stage.onpointerdown = e => { if (stage.classList.contains('dark') && e.isPrimary && !e.button) { clearTimeout(fuse); clearTimeout(flash); fuse = setTimeout(() => { fuse = 0; lamp(true) }, 120) } };
+stage.onpointerup = () => { if (!stage.classList.contains('dark')) return; if (fuse) { clearTimeout(fuse); fuse = 0; lamp(true); flash = setTimeout(() => lamp(false), 500) } else lamp(false) };   // a quick tap flashes them
 stage.onpointercancel = () => { clearTimeout(fuse); fuse = 0; if (held) lamp(false) };
 stage.onpointerleave = e => { if (e.pointerType === 'mouse') stage.onpointercancel() };   // a lifted finger also "leaves"
 addEventListener('blur', stage.onpointercancel);
@@ -144,7 +144,7 @@ stage.oncontextmenu = e => { if (stage.classList.contains('dark')) e.preventDefa
 $('lights').onclick = e => { if (!e.detail) lamp(!held) };                     // keyboard: on and off
 const cut = y => { scrollTo(0, y); read(); p = want; wake() };                          // a hard cut, so nobody has to sit through the film to buy
 jump.onclick = e => { e.preventDefault(); cut(end()); page(); form.elements.size[0].focus({ preventScroll: true }) };
-$('people').onclick = e => { e.preventDefault(); go(sizes.offsetTop) };
+$('people').onclick = e => { e.preventDefault(); go(sizes.offsetTop); sizes.focus({ preventScroll: true }) };
 all('a.brand').forEach(a => a.onclick = e => { e.preventDefault(); cut(0) });
 const take = e => { form.elements.size.value = e.currentTarget.dataset.size; update(); save() };
 all('button[data-size]').forEach(b => b.onclick = take);
@@ -180,6 +180,7 @@ function ruler() {
 $('ticks').append(...WIDE.map((w, i) => { const s = document.createElement('span'); s.textContent = NAMES[i]; s.style.left = `calc(12px + (100% - 24px) * ${(w - mine.min) / (mine.max - mine.min)})`; return s }));
 const keepOwn = v => { own = v; try { localStorage.setItem(OWN, v) } catch {} ruler() };
 mine.oninput = () => { keepOwn(+mine.value); measure('chest') };
+mine.onpointerup = mine.oninput;                                                   // a tap on the resting spot is an answer too
 let was = 0; mine.onpointerdown = () => { was = own }; mine.onpointercancel = () => keepOwn(was);                // the touch was a scroll, so put the number back
 try { const v = +localStorage.getItem(OWN); if (v >= 18 && v <= 27 && v * 2 % 1 === 0) own = v } catch {}
 ruler();
