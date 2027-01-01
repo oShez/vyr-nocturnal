@@ -2,81 +2,134 @@
 // Paste the checkout link here. {size} and {get} are filled in: M, L, XL or 2XL, and deliver or collect.
 const CHECKOUT = '';
 
-const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id), all = s => [...document.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;   // calm: no zooms, wipes or glides. The film still eases after the scroll, because without that every wheel click is a hard jump
 const clamp = x => Math.min(1, Math.max(0, x)), seg = (p, a, b) => clamp((p - a) / (b - a)), ease = (p, a, b) => { const t = seg(p, a, b); return t * t * (3 - 2 * t) };
-const show = (p, a, b, c, d) => ease(p, a, b) * (1 - ease(p, c, d));          // fades in a to b, out c to d
-const see = (e, v) => { e.style.opacity = v; e.style.visibility = v > .01 ? 'visible' : 'hidden' };
 
-// ---------- the film
-const LAST = 138, film = $('film'), c = $('c'), ctx = c.getContext('2d'), upright = matchMedia('(max-aspect-ratio: 1/1)');
-// scroll point -> frame. Flat stretches hold the camera still; the sharp pictures are shown there.
-const PATH = [[0, 0], [.03, 0], [.15, 24], [.24, 24], [.35, 54], [.43, 54], [.58, 98], [.77, 98], [.91, 138], [1, 138]], STOPS = [0, 24, 54, 98, 138];
+// ---------- the film. Frames: 0-96 turn to the back, -124 push in, -150 pull out on blue, -230 turn to the front
+const BACK = 96, CLOSE = 124, OUT = 150, LAST = 230, film = $('film'), stage = $('stage'), c = $('c'), ctx = c.getContext('2d'), upright = matchMedia('(max-aspect-ratio: 1/1)');
+const PATH = [[0, 0], [.04, 0], [.26, BACK], [.3, BACK], [.42, CLOSE], [.83, CLOSE], [.89, OUT], [.955, LAST], [1, LAST]];
 const frameAt = p => { for (let i = 1; i < PATH.length; i++) if (p <= PATH[i][0]) { const [a, f] = PATH[i - 1], [b, g] = PATH[i]; return f + (g - f) * seg(p, a, b) } return LAST };
-let kind = '', frames = [], sharp = {}, drawn = null, p = 0, want = 0, last = 0, long = 0, cm = false;
+const HEART = { P: [.3704, .2095], L: [.6261, .2625] };                     // where the heart sits in the close picture
+// the camera for the push in and pull out, same numbers as CAM in render/film.py: distance, target height, shift x, shift y.
+// Neighbouring pictures are resized onto the exact in-between view before blending, so the hoodie never shows double.
+const CAM = { P: [[1.95, 1.195, 0, 0], [1.18, 1.235, 0, -.32], [2.55, 1.195, 0, -.335]], L: [[2.72, 1.205, 0, 0], [1.52, 1.215, -.3, 0], [2.75, 1.205, .34, 0]] };
+const view = n => { const i = n < CLOSE ? 0 : 1, u = i ? (n - CLOSE) / (OUT - CLOSE) : (n - BACK) / (CLOSE - BACK), e = u * u * (3 - 2 * u); return CAM[kind][i].map((v, j) => v + (CAM[kind][i + 1][j] - v) * e) };
+let kind = '', reel, drawn = '', p = 0, want = 0, last = 0, rest = 0, dark = 0, spin = 0, spinTo = 0, long = 0, cm = false, lit = 0, tall = 0, inside = true;
 
-const picture = (src, first) => { const im = new Image; im.decoding = 'async'; if (first) im.fetchPriority = 'high'; im.onload = () => { drawn = null }; im.src = src; return im };
-const ready = im => im && im.complete && im.naturalWidth;
-let film2;function load() { const k = upright.matches ? 'P' : 'L'; if (k === kind) return; kind = k; film2?.stop(); film2 = Player(139, i => `img/${k}${String(i).padStart(3, '0')}.webp`); $('ink').src = `img/ink${k}.webp`; $('heart').src = `img/heart${k}.webp` }
-function fit() { const r = Math.min(devicePixelRatio || 1, upright.matches ? 3 : 2), w = c.clientWidth, h = c.clientHeight, k = Math.min(1, 2560 / Math.max(w * r, h * r)); c.width = w * r * k; c.height = h * r * k; drawn = null }
-function paint(t) {
-  const [A, B, mix] = film2.at(frameAt(p)), key = A && A.__n + '/' + (B ? B.__n + mix.toFixed(3) : '');
-  if (A && key !== drawn) { const s = Math.max(c.width / A.width, c.height / A.height), w = A.width * s, h = A.height * s, box = [(c.width - w) / 2, (c.height - h) * (.5 - .42 * ease(p, .78, .9)), w, h]; ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(A, ...box); if (B && mix > .02) { ctx.globalAlpha = mix; ctx.drawImage(B, ...box); ctx.globalAlpha = 1 } drawn = key }
-  const night = show(p, .6, .66, .73, .775), q = (t / 1150) % 1 /* 52 beats a minute, a heart at rest */;
-  $('dark').style.opacity = .94 * night; see($('ink'), night);
-  see($('heart'), show(p, .64, .67, .73, .77) * (calm ? 1 : .5 + .5 * Math.max(Math.exp(-((q - .12) ** 2) / .004), .7 * Math.exp(-((q - .36) ** 2) / .005))));
-  see($('big'), 1 - ease(p, .03, .11)); see($('first'), 1 - ease(p, .015, .05));
-  see($('l1'), show(p, .135, .165, .225, .255)); see($('l2'), show(p, .335, .365, .415, .445)); see($('l3'), show(p, .655, .69, .725, .755));
-  see($('order'), ease(p, .88, .93));
-  $('spine').style.setProperty('--at', p / .88 * 100 + '%'); $('spine').style.opacity = p > .11 && p < .88 ? 1 : 0;
+// sharp pictures, unpacked off the main thread. Only the last few stay in memory.
+const stills = new Map();
+function still(name) {
+  let s = stills.get(name); if (s) { stills.delete(name); stills.set(name, s); return s.pic }
+  stills.set(name, s = {}); fetch(`img/${name}.webp`).then(r => r.ok ? r.blob() : Promise.reject()).then(createImageBitmap).then(b => { if (stills.get(name) === s) { s.pic = b; drawn = '' } else b.close() }, () => setTimeout(() => { if (stills.get(name) === s) stills.delete(name) }, 2000));
+  for (const [k, v] of stills) if (stills.size > 5) { v.pic?.close(); stills.delete(k) }
 }
-function header() {                                                            // runs even when the film is off screen, so a fast jump can't leave Buy hidden
-  const past = scrollY > film.offsetHeight - innerHeight * .7, top = $('top').classList;
-  top.toggle('on', want > .08); top.toggle('buying', want > .9 && !past); top.toggle('past', scrollY > film.offsetHeight);
-  c.style.transform = want > .9 && long ? `scale(${long / 27.5})` : '';           // the hoodie is drawn at the chosen size's real length
+function load() { const k = upright.matches ? 'P' : 'L'; if (k === kind) return; kind = k; reel?.stop(); reel = Player(LAST + 1, i => `img/${k}${String(i).padStart(3, '0')}.webp`) }
+function fit() { const r = Math.min(devicePixelRatio || 1, upright.matches ? 3 : 2), w = c.clientWidth, h = c.clientHeight, k = Math.min(1, 2560 / Math.max(w * r, h * r)); c.width = w * r * k; c.height = h * r * k; drawn = '' }
+
+function paint(t, dt) {
+  let f = frameAt(p) - (LAST - OUT) * spin * spin * (3 - 2 * spin); f += (Math.round(f) - f) * clamp(rest / .15);   // at rest, settle on one clean frame
+  const W = c.width, H = c.height;
+  // lights: edge = only the rim is left, black = nothing is, dark = the glow is showing until the switch at .77
+  const edge = ease(p, .42, .46), black = ease(p, .46, .48); dark = clamp(dark + (p > .42 && p < .77 ? 1 : -1) * dt / .12);
+  if (p > .2 && p < .8) { still('edgeB' + kind); still('ink' + kind); still('heart' + kind) }
+  let [A, B, mix] = reel.at(f); const stop = [0, BACK, CLOSE, OUT, LAST].find(s => Math.abs(s - f) < .01), sharp = stop !== undefined && rest > .12 && still('big' + kind + String(stop).padStart(3, '0')); if (sharp) [A, B] = [sharp];
+  if (!A) return;
+  // arriving at the top: the logo paints on behind a dark hoodie, then the light snaps on
+  const open = !lit && p < .01 && t < 4000 ? still('edgeA' + kind) : 0; if (!lit && (p >= .01 || t > 4000 || (open && t > intro + 1000))) lit = t;
+  const first = lit ? 1 - clamp((t - lit) / 120) : 1, glowing = dark > 0 && p > .48;
+  const key = [sharp ? 's' + stop : A.__n, B ? B.__n + mix.toFixed(3) : '', edge.toFixed(3), black.toFixed(3), dark.toFixed(2), first.toFixed(2)].join(); if (key === drawn && !glowing) return; drawn = key;
+  const s = Math.max(W / A.width, H / A.height), w = A.width * s, h = A.height * s, x = (W - w) / 2, y = (H - h) * (.5 - .45 * ease(p, .83, .9)), put = (im, a = 1) => { if (im && a > .004) { ctx.globalAlpha = a; ctx.drawImage(im, x, y, w, h); ctx.globalAlpha = 1 } };
+  ctx.clearRect(0, 0, W, H);
+  if (!lit && !open) return;
+  if (first < 1) {
+    const zoom = n => { if (!(f >= BACK && f <= OUT && n >= BACK && n <= OUT)) return [x, y, w, h];
+      const a = view(n), b = view(f), u = kind === 'P' ? w : h, k = (a[0] - .11) / (b[0] - .11), at = q => [x + w / 2 - q[2] * u, y + h / 2 + q[3] * u - (1.2 - q[1]) * 100 / 36 * u / q[0]], [ax, ay] = at(a), [bx, by] = at(b); return [bx - (ax - x) * k, by - (ay - y) * k, w * k, h * k] };
+    const a = sharp ? [x, y, w, h] : zoom(A.__n), b = B && mix > .02 && zoom(B.__n), lay = (im, r, v) => { ctx.globalAlpha = v; ctx.drawImage(im, ...r); ctx.globalAlpha = 1 };
+    if (!b) lay(A, a, 1); else if (a[2] < b[2]) { lay(B, b, 1); lay(A, a, 1 - mix) } else { lay(A, a, 1); lay(B, b, mix) }   // the larger one goes underneath, so edges stay covered
+  }
+  if (first) put(still('edgeA' + kind), first);
+  if (!dark) return;
+  put(still('edgeB' + kind), edge * dark); ctx.fillStyle = '#000'; ctx.globalAlpha = black * dark; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  if (!glowing) return;
+  // the heart alone, large and central, then the ribs spread out from it as everything settles back to true size
+  const [hx, hy] = HEART[kind], px = x + hx * w, py = y + hy * h, back = calm ? 1 : ease(p, .57, .68) /* calm: stays put */, k = 2.2 - 1.2 * back, cx = (kind === 'P' ? .5 : .68) * W * (1 - back) + px * back, cy = (kind === 'P' ? .45 : .5) * H * (1 - back) + py * back;
+  const q = (t / 1150) % 1, beat = .78 + .22 * Math.max(Math.exp(-((q - .12) ** 2) / .004), .7 * Math.exp(-((q - .36) ** 2) / .005));   // 52 a minute, a heart at rest
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-px, -py); ctx.globalCompositeOperation = 'lighter';
+  const grow = seg(p, .572, .685), R = Math.hypot(w, h) * .62 * grow ** 1.5;
+  if (!grow && p > .515) put(still('ink' + kind), .005);                        // hands the ribs to the graphics chip while the picture is still, so they can't stutter in
+  if (grow) { put(still('ink' + kind), dark);
+    if (grow < 1) { ctx.globalCompositeOperation = 'source-over'; const g = ctx.createRadialGradient(px, py, 0, px, py, Math.max(R, 1)); g.addColorStop(.72, '#0000'); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(x - w, y - h, w * 3, h * 3); ctx.globalCompositeOperation = 'lighter' } }
+  put(still('heart' + kind), dark * beat * seg(p, .502, .515)); ctx.restore();
 }
-const end = () => film.offsetHeight - $('stage').offsetHeight, read = () => { want = clamp(scrollY / end()) };
+const on = (id, v) => $(id).classList.toggle('on', v), sizes = $('sizes'), jump = $('jump');
+function page() {                                                              // runs even when the film is off screen, so a fast jump can't leave anything stuck
+  const past = scrollY > film.offsetHeight - innerHeight * .6, low = past && upright.matches, edge = sizes.getBoundingClientRect(), y = low ? innerHeight - 40 : 36, blue = edge.top < y ? edge.bottom > y : p > .889;
+  on('first', p < .05); on('heart', p > .69 && p < .768); on('truth', p > .772 && p < .83); on('order', p > .945); on('turn', p > .945);
+  $('big').style.opacity = 1 - ease(p, .04, .085); const rise = ease(p, .83, .9); $('flood').style.transform = `translateY(${(1 - rise) * (innerWidth * .19 + 4) - rise * stage.offsetHeight}px)`;
+  $('top').classList.toggle('on', p > .085 && !past && (p < .44 || p > .69)); $('top').classList.toggle('navy', blue);
+  jump.classList.toggle('off', !past && (want > .9 || (p > .44 && p < .69))); jump.classList.toggle('low', past); jump.classList.toggle('navy', blue);
+  const H = stage.offsetHeight, h = Math.max(H, innerWidth * 2), pin = H * .12, hem = (H - h) * .05 + h * .54;   // on phones, shrink the hoodie to end where the panel starts
+  const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - pin) / (hem - pin)) : 1; c.style.transform = size * short === 1 ? '' : `scale(${size * short})`;   // the hoodie is drawn at the chosen size's real length
+}
+const end = () => film.offsetHeight - stage.offsetHeight, read = () => { const e = end(); if (tall && Math.abs(e - tall) > 1 && inside) scrollTo(0, want * e); tall = e; inside = scrollY <= e + 1; want = clamp(scrollY / e) }   /* turning the phone keeps your place */, intro = performance.now();
 addEventListener('scroll', read, { passive: true });
-new ResizeObserver(() => { load(); fit(); read() }).observe($('stage'));
+new ResizeObserver(() => { load(); fit(); read(); paint(last, 0) }).observe(stage);
 load(); fit(); read(); p = want;
-(function loop(t) { const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; p = calm ? want : p + (want - p) * (1 - Math.exp(-dt * 10)); if (Math.abs(want - p) < 2e-5) p = want; if (scrollY < film.offsetHeight || drawn === null) paint(t); header(); requestAnimationFrame(loop) })(0);
+(function loop(t) {
+  const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; p += (want - p) * (1 - Math.exp(-dt * 9)); if (Math.abs(want - p) < 2e-5) p = want;
+  if (want < .95) back(0); spin = clamp(spin + Math.sign(spinTo - spin) * dt / 1.1); if (Math.abs(spin - spinTo) < .02) spin = spinTo;
+  rest = p === want && spin === spinTo ? rest + dt : 0;
+  if (scrollY < film.offsetHeight || !drawn) paint(t, dt); page(); requestAnimationFrame(loop);
+})(performance.now());
 
 // ---------- ordering
-
-const form = $('order'), pick = () => form.elements.size.value, toOrder = () => scrollTo({ top: end(), behavior: calm ? 'auto' : 'smooth' });
+const NAMES = ['M', 'L', 'XL', '2XL'], form = $('order'), pick = () => form.elements.size.value;
+const cells = all('tbody td').map(d => [d, +d.textContent]), chart = all('tbody tr').map(r => [...r.querySelectorAll('td')]), go = y => scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' });
+function back(v) { if (spinTo !== v) { spinTo = v; $('turn').textContent = v ? 'See the front' : 'See the back' } }
 function update() {
-  const s = pick(), total = form.elements.get.value === 'deliver' ? 100 : 90; form.classList.remove('nudge');
-  $('pay').textContent = s ? `Buy size ${s}, RM${total}` : 'Choose a size'; $('note').textContent = total === 100 ? 'RM90 for the hoodie, RM10 for delivery.' : 'Pick it up at Sunway Campus, Bandar Sunway.';
-  const n = ['M', 'L', 'XL', '2XL'].indexOf(s); long = [26, 27, 28, 29][n] || 0;
-  document.querySelectorAll('thead button').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === s));
-  document.querySelectorAll('tbody tr').forEach(r => r.querySelectorAll('td').forEach((d, i) => d.classList.toggle('on', i === n)));
+  const s = pick(), n = NAMES.indexOf(s), total = form.elements.get.value === 'deliver' ? 100 : 90; form.classList.remove('nudge'); long = [26, 27, 28, 29][n] || 0;
+  $('pay').textContent = !s ? 'Choose a size' : CHECKOUT ? `Buy size ${s}, RM${total}` : 'Orders aren’t open yet'; $('pay').classList.toggle('shut', !!s && !CHECKOUT);
+  jump.textContent = CHECKOUT ? (s ? `Buy size ${s}, RM${total}` : 'Buy, RM90') : s ? `Size ${s}, RM${total}` : 'See sizes, RM90';
+  $('note').textContent = (total === 100 ? 'RM90 hoodie, RM10 delivery.' : 'Free from Sunway Campus, Bandar Sunway.') + (CHECKOUT ? '' : s ? ' This page will remember your size.' : ' Orders aren’t open yet.');
+  $('fit').textContent = s ? `${chart[0][n].textContent} ${cm ? 'cm' : 'inches'} across the chest, ${chart[1][n].textContent} long.` : 'Relaxed cut, dropped shoulders.';
+  all('button[data-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === s));
+  chart.forEach(r => r.forEach((d, i) => d.classList.toggle('on', i === n)));
   measure();
 }
-form.onchange = update;
+const KEEP = 'vyr-size';                                                     // the chosen size survives a closed tab. Private windows may refuse, which is fine
+const save = () => { try { localStorage.setItem(KEEP, pick()) } catch {} };
+form.onchange = () => { update(); save() };
 form.onsubmit = e => {
   e.preventDefault(); const s = pick();
   if (!s) { form.classList.add('nudge'); $('note').textContent = 'Pick a size first.'; return }
-  if (!CHECKOUT) { $('note').textContent = "Orders aren't open yet."; return }
+  if (!CHECKOUT) return;
   location.href = CHECKOUT.replace('{size}', encodeURIComponent(s)).replace('{get}', form.elements.get.value);
 };
-$('jump').onclick = e => { e.preventDefault(); toOrder() };
-document.querySelectorAll('a.brand').forEach(a => a.onclick = e => { e.preventDefault(); scrollTo({ top: 0, behavior: 'auto' }) });
-document.querySelectorAll('thead button').forEach(b => b.onclick = () => { form.elements.size.value = b.dataset.size; update() });
+$('turn').onclick = () => back(spinTo ? 0 : 1);
+const cut = y => { scrollTo(0, y); read(); p = want };                          // a hard cut, so nobody has to sit through the film to buy
+jump.onclick = e => { e.preventDefault(); cut(end()); page(); form.elements.size[0].focus({ preventScroll: true }) };
+$('people').onclick = e => { e.preventDefault(); go(sizes.offsetTop) };
+all('a.brand').forEach(a => a.onclick = e => { e.preventDefault(); cut(0) });
+all('button[data-size]').forEach(b => b.onclick = () => { form.elements.size.value = b.dataset.size; update(); save() });
+$('send').onclick = async () => {
+  const data = { title: document.title, url: location.href.split('#')[0] };
+  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); $('send').textContent = 'Link copied'; setTimeout(() => { $('send').textContent = 'Send it to a friend' }, 2500) } } catch {}
+};
 
 // ---------- size guide
-let at = 'chest';
-function measure(m = at) {                                                     // draws the chosen row on the hoodie
-  at = m; const n = ['M', 'L', 'XL', '2XL'].indexOf(pick());
-  document.querySelectorAll('tbody button').forEach(b => {
-    const on = b.dataset.m === m, g = $('m-' + b.dataset.m); b.setAttribute('aria-pressed', on); g.classList.toggle('on', on);
-    g.lastElementChild.textContent = n < 0 ? b.textContent : b.closest('tr').querySelectorAll('td')[n].textContent + (cm ? ' cm' : ' in');
+let row = 'chest';
+function measure(m = row) {                                                    // draws the chosen row on the hoodie
+  row = m; const n = NAMES.indexOf(pick());
+  all('tbody button').forEach((b, i) => {
+    const sel = b.dataset.m === m, g = $('m-' + b.dataset.m); b.setAttribute('aria-pressed', sel); g.classList.toggle('on', sel);
+    g.lastElementChild.textContent = n < 0 ? b.textContent : chart[i][n].textContent + (cm ? ' cm' : ' in');
   });
 }
-document.querySelectorAll('tbody button').forEach(b => b.onclick = () => measure(b.dataset.m));
-const cells = [...document.querySelectorAll('tbody td')].map(d => [d, +d.textContent]); 
-$('unit').onclick = () => { cm = !cm; for (const [d, v] of cells) d.textContent = cm ? Math.round(v * 2.54) : v; $('unit').textContent = cm ? 'Show in inches' : 'Show in cm'; $('unit-name').textContent = cm ? 'centimetres' : 'inches'; measure() };
+all('tbody button').forEach(b => b.onclick = () => measure(b.dataset.m));
+$('unit').onclick = () => { cm = !cm; for (const [d, v] of cells) d.textContent = cm ? Math.round(v * 2.54) : v; all('#unit span').forEach((s, i) => s.classList.toggle('on', i === +cm)); update() };
+try { const s = localStorage.getItem(KEEP); if (NAMES.includes(s)) form.elements.size.value = s } catch {}
 update();
 
-// ---------- the hour where the photo was taken
-const hour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }), tick = () => { $('clock').textContent = hour.format() };
-tick(); setInterval(tick, 5000);
+// phones: start the photo on the middle of the group, with people cut off on both sides to show there is more
+const strip = $('reel'), middle = () => { strip.scrollLeft = strip.scrollWidth * .295 + 22 }; middle(); strip.querySelector('img').onload = middle;
 }

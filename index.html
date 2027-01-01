@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VYR Nocturnal hoodie</title>
-<meta name="claude:search" content="Product page for the VYR Nocturnal hoodie. Scrolling moves a camera around the navy hoodie, in on the hood and cuff, then round to the back, where the lights go out and the ribcage print glows with a beating red heart. Below are size and delivery choices, a size guide and fabric details.">
-<meta name="description" content="Nocturnal by VYR. A midnight navy hoodie with a full ribcage and spine across the back. RM90.">
-<meta property="og:title" content="Nocturnal by VYR">
-<meta property="og:description" content="A midnight navy hoodie with a full ribcage and spine across the back. RM90.">
+<title>Nocturnal hoodie by VYR, RM90</title>
+<meta name="claude:search" content="Product page for the VYR Nocturnal hoodie. Scrolling turns the navy hoodie round to its back, the lights go out until only a beating red heart and blue ribs are left, then the screen floods blue for size, delivery and ordering. Below are a size guide, the hoodie on five people, and fabric details.">
+<meta name="description" content="Plain navy from the front. Look at the back.">
+<meta property="og:title" content="Nocturnal hoodie by VYR, RM90">
+<meta property="og:description" content="Plain navy from the front. Look at the back.">
 <meta property="og:image" content="https://oshez.github.io/vyr-nocturnal/img/share.jpg">
+<meta property="og:image:alt" content="The back of the Nocturnal hoodie, a ribcage and spine print with a red heart">
 <meta property="og:url" content="https://oshez.github.io/vyr-nocturnal/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#070b17">
@@ -19,36 +20,32 @@
 <link rel="apple-touch-icon" href="img/icon.png">
 </head>
 <body>
-<header id="top">
-  <a class="brand" href="#film" aria-label="VYR, back to the start"></a>
-  <a class="pill" href="#order" id="jump">Buy, RM90</a>
-</header>
+<header id="top"><a class="brand" href="#film" aria-label="VYR, back to the start"></a></header>
+<a id="jump" href="#order">See sizes, RM90</a>
 
 <main>
 <section id="film" aria-label="Nocturnal hoodie">
   <div id="stage">
     <div class="brand" id="big"></div>
-    <canvas id="c" role="img" aria-label="The Nocturnal hoodie in midnight navy, turning as you scroll"></canvas>
-    <div id="dark"></div>
-    <img id="ink" class="glow" alt="A ribcage and spine printed in blue across the back">
-    <img id="heart" class="glow" alt="A red heart behind the ribs">
-    <div id="first"><h1>Nocturnal</h1><p>Scroll</p></div>
-    <div class="line" id="l1"><h2>A hood with two layers.</h2><p>The cord matches the fleece.</p></div>
-    <div class="line" id="l2"><h2>Cuffs stitched twice.</h2><p>The ribbing has spandex in it.</p></div>
-    <div class="line" id="l3"><h2>Heart on your back.</h2></div>
-    <div id="spine" aria-hidden="true"></div>
-    <form id="order">
-      <h2>Nocturnal</h2>
-      <p class="price">RM90</p>
+    <div id="flood"></div>
+    <canvas id="c" role="img" aria-label="The Nocturnal hoodie in midnight navy. The front is plain with a small blue logo. The back has a full ribcage and spine printed in blue, with a red heart."></canvas>
+    <div id="first" class="say"><h1>Nocturnal</h1><p>Wait till you see the back.</p></div>
+    <h2 id="heart" class="say">Heart on<br>your back.</h2>
+    <p id="truth" class="say">It doesn’t really glow.<br>We turned the lights off.</p>
+    <button type="button" id="turn" class="say link">See the back</button>
+    <form id="order" class="say">
+      <div class="name"><h2>Nocturnal</h2><p>RM90</p></div>
       <fieldset class="sizes"><legend>Size</legend>
-        <label><input type="radio" name="size" id="size-m" value="M"><span>M</span></label>
-        <label><input type="radio" name="size" id="size-l" value="L"><span>L</span></label>
-        <label><input type="radio" name="size" id="size-xl" value="XL"><span>XL</span></label>
-        <label><input type="radio" name="size" id="size-2xl" value="2XL"><span>2XL</span></label>
+        <label><input type="radio" name="size" value="M"><span>M</span></label>
+        <label><input type="radio" name="size" value="L"><span>L</span></label>
+        <label><input type="radio" name="size" value="XL"><span>XL</span></label>
+        <label><input type="radio" name="size" value="2XL"><span>2XL</span></label>
       </fieldset>
-      <fieldset class="get"><legend>Getting it</legend>
-        <label><input type="radio" name="get" id="get-deliver" value="deliver" checked><span>Deliver <b>RM10</b></span></label>
-        <label><input type="radio" name="get" id="get-collect" value="collect"><span>Collect <b>Free</b></span></label>
+      <a class="link" id="people" href="#sizes">Size guide</a>
+      <p id="fit">Relaxed cut, dropped shoulders.</p>
+      <fieldset class="get"><legend>Delivery</legend>
+        <label><input type="radio" name="get" value="deliver" checked><span>Deliver RM10</span></label>
+        <label><input type="radio" name="get" value="collect"><span>Collect free</span></label>
       </fieldset>
       <button class="buy" id="pay">Choose a size</button>
       <p id="note" role="status"></p>
@@ -56,26 +53,21 @@
   </div>
 </section>
 
-<section id="crew">
-  <img src="img/crew.webp" width="886" height="439" loading="lazy" alt="Five people wearing the Nocturnal hoodie at night, with the Petronas Towers behind them">
-  <div><h2>Built for the hours when the city stays awake.</h2><p>It’s <time id="clock">late</time> in Kuala Lumpur.</p></div>
-</section>
-
 <section id="sizes">
-  <div>
-    <h2>Size guide</h2>
-    <p>Measured flat, in <span id="unit-name">inches</span>, give or take 5%.</p>
-    <button id="unit" type="button">Show in cm</button>
+  <div class="how">
+    <div class="row"><h2>Size guide</h2><button id="unit" type="button" aria-label="Switch between inches and centimetres"><span class="on">in</span> / <span>cm</span></button></div>
+    <p>Lay a hoodie you like flat and measure it armpit to armpit. Match that to the chest row.</p>
   </div>
   <figure>
     <img src="img/front.webp" width="950" height="900" loading="lazy" alt="Front of the hoodie, with a line showing where the chosen measurement is taken">
     <svg viewBox="0 0 950 900" aria-hidden="true">
-      <g id="m-chest"><path d="M284 412H674M284 398v28M674 398v28"/><text x="479" y="396">Chest</text></g>
-      <g id="m-length"><path d="M350 132V864M336 132h28M336 864h28"/><text x="372" y="700" class="l">Length</text></g>
-      <g id="m-shoulder"><path d="M178 262H776M178 248v28M776 248v28"/><text x="400" y="246">Shoulder</text></g>
-      <g id="m-sleeve"><path d="M778 262C806 330 812 400 822 490C846 590 896 690 908 846M764 268l27 -12M894 848l28 -3"/><text x="800" y="596" class="r">Sleeve</text></g>
+      <g id="m-chest"><path d="M284 412H674M284 398v28M674 398v28"/><text x="479" y="470">Chest</text></g>
+      <g id="m-length"><path d="M350 132V864M336 132h28M336 864h28"/><text x="376" y="700" class="l">Length</text></g>
+      <g id="m-shoulder"><path d="M178 262H776M178 248v28M776 248v28"/><text x="477" y="322">Shoulder</text></g>
+      <g id="m-sleeve"><path d="M778 262C806 330 812 400 822 490C846 590 896 690 908 846M764 268l27 -12M894 848l28 -3"/><text x="836" y="350" class="l out">Sleeve</text></g>
     </svg>
   </figure>
+  <div class="chart">
   <table>
     <thead><tr><td></td><th scope="col"><button type="button" data-size="M">M</button></th><th scope="col"><button type="button" data-size="L">L</button></th><th scope="col"><button type="button" data-size="XL">XL</button></th><th scope="col"><button type="button" data-size="2XL">2XL</button></th></tr></thead>
     <tbody>
@@ -85,15 +77,34 @@
       <tr><th scope="row"><button type="button" data-m="sleeve">Sleeve</button></th><td>23</td><td>23.5</td><td>24</td><td>24.5</td></tr>
     </tbody>
   </table>
+  <p>Measured flat. Allow 5% either way.</p>
+  </div>
 </section>
 
-<section id="facts">
-  <div><h2>Fabric</h2><p>285 g/m² fleece, half cotton and half polyester, already preshrunk. The ribbing has spandex in it, and the label tears away.</p></div>
-  <div><h2>Delivery</h2><p>RM10. Or collect it yourself at Sunway Campus, Bandar Sunway, for free.</p></div>
+<section id="crew">
+  <div id="reel" tabindex="0" role="group" aria-label="Five people wearing the hoodie. Scroll sideways to see everyone.">
+    <div>
+      <img src="img/crew.webp" width="884" height="439" loading="lazy" alt="Five people wearing the Nocturnal hoodie at night, with the Petronas Towers behind them">
+      <button type="button" data-size="XL" style="left:13.7%;top:21.6%" aria-label="Take size XL, worn by the person on the far left">XL</button>
+      <button type="button" data-size="L" style="left:29.5%;top:62.6%" aria-label="Take size L, worn by the person second from the left">L</button>
+      <button type="button" data-size="XL" style="left:49.5%;top:33.5%" aria-label="Take size XL, worn by the person in the middle">XL</button>
+      <button type="button" data-size="M" style="left:67.5%;top:64.6%" aria-label="Take size M, worn by the person second from the right">M</button>
+      <button type="button" data-size="L" style="left:79.3%;top:10.3%" aria-label="Take size L, worn by the person on the far right">L</button>
+    </div>
+  </div>
+  <div class="words"><h2>Built for the hours when the city stays awake.</h2><p>Tap a letter to take that size.</p></div>
 </section>
+
+<section id="cloth">
+  <div class="shot"><img src="img/hood.webp" width="1440" height="1728" loading="lazy" alt="Looking into the open hood, lined with a second layer of fleece"><h2>Two<br>layers.</h2></div>
+  <div class="shot low"><img src="img/cuff.webp" width="1440" height="1872" loading="lazy" alt="The ribbed cuff, with two rows of stitching where it meets the sleeve"><h2>Stitched<br>twice.</h2></div>
+  <p>285 g/m² fleece (8.4 oz), half cotton, half polyester, preshrunk. Double-needle stitching at the cuffs and waistband, both ribbed with spandex. Double-lined hood with a colour-matched drawcord, a pouch pocket, and a neck label that tears away.</p>
+  <p>Delivery is RM10. Or collect it free at Sunway Campus, Bandar Sunway.</p>
+</section>
+<p class="end"><button type="button" class="link" id="send">Send it to a friend</button></p>
 </main>
 
-<footer><a class="brand" href="#film" aria-label="VYR, back to the start"></a><div id="hem" aria-hidden="true"></div></footer>
+<footer><a class="brand" href="#film" aria-label="VYR, back to the start"></a><img src="img/hem.webp" width="2400" height="620" loading="lazy" alt=""></footer>
 <script src="player.js"></script>
 <script src="site.js"></script>
 </body>
