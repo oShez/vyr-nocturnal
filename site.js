@@ -13,7 +13,7 @@ const BACK = 96, CLOSE = 124, OUT = 150, LAST = 230, film = $('film'), stage = $
 const PATH = [[0, 0], [.04, 0], [.26, BACK], [.3, BACK], [.42, CLOSE], [.83, CLOSE], [.89, OUT], [.955, LAST], [1, LAST]];
 const frameAt = p => { for (let i = 1; i < PATH.length; i++) if (p <= PATH[i][0]) { const [a, f] = PATH[i - 1], [b, g] = PATH[i]; return f + (g - f) * seg(p, a, b) } return LAST };
 const HEART = { P: [.3704, .2095], L: [.6261, .2625] };                     // where the heart sits in the close picture
-let kind = '', reel, drawn = '', p = 0, want = 0, speed = 0, rush = 0, sized = 1, fits = 1, last = 0, rest = 0, dark = 0, spin = 0, spinTo = 0, long = 0, cm = false, lit = 0, held = false, grab = null, tall = 0, inside = true;
+let unit = 1, kind = '', reel, drawn = '', p = 0, want = 0, speed = 0, rush = 0, sized = 1, fits = 1, last = 0, rest = 0, dark = 0, spin = 0, spinTo = 0, long = 0, cm = false, lit = 0, held = false, grab = null, tall = 0, inside = true;
 
 // sharp pictures, unpacked off the main thread, no larger than this screen can show. Only the last few stay in memory.
 // BOX: the glow pictures are cropped to their lit part. x, y, width, height as shares of the full picture, printed by render/pack.py
@@ -32,7 +32,8 @@ function still(name) {
 function load() { const k = upright.matches ? 'P' : 'L'; if (k === kind) return; kind = k; reel?.stop(); still('edgeA' + k);
   reel = Player(LAST / 2 + 1, i => `img/${k}${String(i * 2).padStart(3, '0')}.webp`, BACK / 2 + 1, Promise.race([stills.get('edgeA' + k).wait, new Promise(r => setTimeout(r, 4000))]), (navigator.deviceMemory || 4) <= 4 ? 4 : 7); paths() }
 function paths() { const k = kind; if (ink) fetch(`img/flow${k}.webp`).then(r => r.ok ? r.blob() : Promise.reject()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })).then(b => { if (k === kind) { ink.flowFrom(b, k); drawn = '' } }, () => setTimeout(() => { if (k === kind) paths() }, 2000)) }
-function fit() { const r = Math.min(devicePixelRatio || 1, upright.matches ? 3 : 2), w = c.clientWidth, h = c.clientHeight, k = Math.min(1, 2560 / Math.max(w * r, h * r)) * fine; c.width = w * r * k; c.height = h * r * k; g.width = c.width; g.height = c.height; dot = r * k; drawn = '' }
+function fit() { unit = parseFloat(getComputedStyle(document.documentElement).fontSize) / 100;   // 1, or more where style.css scales the page up
+  const r = Math.min(devicePixelRatio || 1, upright.matches ? 3 : 2), w = c.clientWidth, h = c.clientHeight, k = Math.min(1, 2560 / Math.max(w * r, h * r)) * fine; c.width = w * r * k; c.height = h * r * k; g.width = c.width; g.height = c.height; dot = r * k; drawn = '' }
 
 let ink = null, dot = 1, fine = 1, slow = 0; const touch = [0, 0, 0], poke = { x: 0, y: 0, on: 0 };     // touch: where a finger or the mouse stirs the ink
 function paint(t, dt) {
@@ -71,7 +72,7 @@ function paint(t, dt) {
 }
 const on = (id, v) => $(id).classList.toggle('on', v), sizes = $('sizes'), jump = $('jump'), prints = all('.print');
 function page() {                                                              // runs even when the film is off screen, so a fast jump can't leave anything stuck
-  const past = scrollY > film.offsetHeight - innerHeight * .6, low = past && upright.matches, edge = sizes.getBoundingClientRect(), under = $('chart').getBoundingClientRect(), y = low ? innerHeight - 40 : 36, blue = edge.top < y ? edge.bottom - (low ? 230 : 0) > y : p > .889;   // on phones the button turns pale before the blue breaks into dots
+  const past = scrollY > film.offsetHeight - innerHeight * .6, low = past && upright.matches, edge = sizes.getBoundingClientRect(), under = $('chart').getBoundingClientRect(), y = low ? innerHeight - 40 * unit : 36 * unit, blue = edge.top < y ? edge.bottom - (low ? 230 * unit : 0) > y : p > .889;   // on phones the button turns pale before the blue breaks into dots
  
   on('first', p < .05); const night = p > .69 && p < .755; on('heart', night); on('lights', night); stage.classList.toggle('dark', night); if (!night && held) lamp(false); c.classList.toggle('hand', want >= .955); on('truth', p > .759 && p < .836); on('order', p > .945); on('turn', p > .945);
   $('big').style.opacity = 1 - ease(p, .04, .085); const rise = ease(p, .83, .9); if (!ink) $('flood').style.transform = `translateY(${(1 - rise) * (innerWidth * .19 + 4) - rise * stage.offsetHeight}px)`;
@@ -79,7 +80,7 @@ function page() {                                                              /
   for (const e of prints) { const r = e.getBoundingClientRect(); if (r.bottom > -200 && r.top < innerHeight + 200) e.style.setProperty('--ink', clamp((innerHeight * .92 - r.top) / Math.min(innerHeight * .62, r.height + 200))) }   // photos print in from the top as they scroll up
   jump.classList.toggle('off', past ? low ? !pick() && edge.bottom >= innerHeight / 2 : under.top < 80 && under.bottom > 0 : want > .9 || (p > .44 && p < .69));   /* it keeps off the size guide: on phones until a size is chosen, elsewhere while the chart is under it */ jump.classList.toggle('low', past); jump.classList.toggle('navy', blue);
   const H = stage.offsetHeight, h = Math.max(H, innerWidth * 2), pin = H * .12, hem = (H - h) * .05 + h * .54;   // on phones, shrink the hoodie to end where the panel starts
-  const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - 20 - pin) / (hem - pin)) : 1; sized = size * short;   // the hoodie is drawn at the chosen size's real length
+  const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - 20 * unit - pin) / (hem - pin)) : 1; sized = size * short;   // the hoodie is drawn at the chosen size's real length
 }
 const end = () => film.offsetHeight - stage.offsetHeight, read = () => { const e = end(); if (tall && Math.abs(e - tall) > 1 && inside) scrollTo(0, want * e); tall = e; inside = scrollY <= e + 1; want = clamp(scrollY / e) }   /* turning the phone keeps your place */, intro = performance.now();
 let awake = true; const wake = () => { if (!awake) { awake = true; last = performance.now(); requestAnimationFrame(loop) } };   // below the film nothing moves, so the loop sleeps until something does
@@ -130,16 +131,16 @@ form.onsubmit = async e => {
 $('turn').onclick = () => back(spinTo ? 0 : 1);
 
 // ---------- dragging sideways turns the hoodie, front to back and no further. Either direction works: k says which way this drag counts
-c.onpointerdown = e => { if (want >= .955 && e.isPrimary && !e.button && (e.pointerType !== 'touch' || (e.clientX > 24 && e.clientX < innerWidth - 24))) grab = { x: e.clientX, y: e.clientY, u: spin * spin * (3 - 2 * spin), at: e.clientX, t: e.timeStamp, v: 0 } };   // the screen edges belong to the phone's back gesture
+c.onpointerdown = e => { if (want >= .955 && e.isPrimary && !e.button && (e.pointerType !== 'touch' || (e.clientX > 24 * unit && e.clientX < innerWidth - 24 * unit))) grab = { x: e.clientX, y: e.clientY, u: spin * spin * (3 - 2 * spin), at: e.clientX, t: e.timeStamp, v: 0 } };   // the screen edges belong to the phone's back gesture
 c.onpointermove = e => {
   if (!grab || !e.isPrimary) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
-  if (!grab.on) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { grab.on = true; grab.k = Math.sign(dx) * (grab.u < .01 ? 1 : grab.u > .99 ? -1 : Math.sign(dx)); grab.x = e.clientX; c.setPointerCapture(e.pointerId) } else if (Math.abs(dy) > 8) grab = null; return }
+  if (!grab.on) { if (Math.abs(dx) > 8 * unit && Math.abs(dx) > Math.abs(dy)) { grab.on = true; grab.k = Math.sign(dx) * (grab.u < .01 ? 1 : grab.u > .99 ? -1 : Math.sign(dx)); grab.x = e.clientX; c.setPointerCapture(e.pointerId) } else if (Math.abs(dy) > 8 * unit) grab = null; return }
   if (e.timeStamp > grab.t) grab.v = (e.clientX - grab.at) / (e.timeStamp - grab.t); grab.at = e.clientX; grab.t = e.timeStamp;
-  spin = .5 - Math.sin(Math.asin(1 - 2 * clamp(grab.u + grab.k * dx / Math.min(.7 * innerWidth, 480))) / 3);   // undoes the easing in paint(), so the cloth stays under the finger
+  spin = .5 - Math.sin(Math.asin(1 - 2 * clamp(grab.u + grab.k * dx / Math.min(.7 * innerWidth, 480 * unit))) / 3);   // undoes the easing in paint(), so the cloth stays under the finger
 };
 c.onpointerup = c.onpointercancel = c.onlostpointercapture = e => {
   const g = grab; grab = null; if (!g?.on) return; const v = e.timeStamp - g.t > 80 ? 0 : g.v * g.k;
-  back(Math.abs(v) > .4 ? +(v > 0) : +(spin > .5));
+  back(Math.abs(v) > .4 * unit ? +(v > 0) : +(spin > .5));
 };
 
 // a finger or the mouse parts the ink. Touch moves are read while the page scrolls, and never stop it
@@ -192,7 +193,7 @@ function ruler() {
   $('own').textContent = n + (cm ? ' cm' : ' in'); mine.setAttribute('aria-valuetext', `${n} ${cm ? 'centimetres' : 'inches'}. ${text}`);
   $('match').replaceChildren(...text.split(/\b(2XL|XL|L|M)\b/).map((t, i) => { if (i % 2 === 0) return t; const b = document.createElement('button'); b.type = 'button'; b.dataset.size = b.textContent = t; b.setAttribute('aria-label', `Take size ${t}`); b.onclick = take; return b }));
 }
-$('ticks').append(...WIDE.map((w, i) => { const s = document.createElement('span'); s.textContent = NAMES[i]; s.style.left = `calc(12px + (100% - 24px) * ${(w - mine.min) / (mine.max - mine.min)})`; return s }));
+$('ticks').append(...WIDE.map((w, i) => { const s = document.createElement('span'); s.textContent = NAMES[i]; s.style.left = `calc(.12rem + (100% - .24rem) * ${(w - mine.min) / (mine.max - mine.min)})`; return s }));
 const keepOwn = v => { own = v; try { localStorage.setItem(OWN, v) } catch {} ruler() };
 mine.oninput = () => { keepOwn(+mine.value); measure('chest') };
 mine.onpointerup = mine.oninput;                                                   // a tap on the resting spot is an answer too
@@ -205,5 +206,5 @@ update();
 loop(performance.now());
 
 // phones: start the photo on the middle of the group, with people cut off on both sides to show there is more
-const strip = $('reel'), middle = () => { strip.scrollLeft = strip.scrollWidth * .295 + 22 }; middle(); strip.querySelector('img').onload = middle;
+const strip = $('reel'), middle = () => { strip.scrollLeft = strip.scrollWidth * .295 + 22 * unit }; middle(); strip.querySelector('img').onload = middle;
 }
