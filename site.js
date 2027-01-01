@@ -75,7 +75,7 @@ function page() {                                                              /
   on('first', p < .05); const night = p > .69 && p < .768; on('heart', night); on('lights', night); stage.classList.toggle('dark', night); if (!night && held) lamp(false); c.classList.toggle('hand', want >= .955); on('truth', p > .772 && p < .83); on('order', p > .945); on('turn', p > .945);
   $('big').style.opacity = 1 - ease(p, .04, .085); const rise = ease(p, .83, .9); $('flood').style.transform = `translateY(${(1 - rise) * (innerWidth * .19 + 4) - rise * stage.offsetHeight}px)`;
   $('top').classList.toggle('on', p > .085 && !past && (p < .44 || p > .69)); $('top').classList.toggle('navy', blue);
-  jump.classList.toggle('off', !past && (want > .9 || (p > .44 && p < .69))); jump.classList.toggle('low', past); jump.classList.toggle('navy', blue);
+  jump.classList.toggle('off', past ? low && !pick() && edge.bottom >= innerHeight / 2 : want > .9 || (p > .44 && p < .69));   /* with no size chosen it keeps off the size guide */ jump.classList.toggle('low', past); jump.classList.toggle('navy', blue);
   const H = stage.offsetHeight, h = Math.max(H, innerWidth * 2), pin = H * .12, hem = (H - h) * .05 + h * .54;   // on phones, shrink the hoodie to end where the panel starts
   const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - pin) / (hem - pin)) : 1; c.style.transform = size * short === 1 ? '' : `scale(${size * short})`;   // the hoodie is drawn at the chosen size's real length
 }
@@ -145,7 +145,8 @@ const cut = y => { scrollTo(0, y); read(); p = want; wake() };                  
 jump.onclick = e => { e.preventDefault(); cut(end()); page(); form.elements.size[0].focus({ preventScroll: true }) };
 $('people').onclick = e => { e.preventDefault(); go(sizes.offsetTop) };
 all('a.brand').forEach(a => a.onclick = e => { e.preventDefault(); cut(0) });
-all('button[data-size]').forEach(b => b.onclick = () => { form.elements.size.value = b.dataset.size; update(); save() });
+const take = e => { form.elements.size.value = e.currentTarget.dataset.size; update(); save() };
+all('button[data-size]').forEach(b => b.onclick = take);
 $('send').onclick = async () => {
   const data = { title: document.title, url: location.href.split('#')[0] };
   try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); $('send').textContent = 'Link copied'; setTimeout(() => { $('send').textContent = 'Send it to a friend' }, 2500) } } catch {}
@@ -161,7 +162,26 @@ function measure(m = row) {                                                    /
   });
 }
 all('tbody button').forEach(b => b.onclick = () => measure(b.dataset.m));
-$('unit').onclick = () => { cm = !cm; for (const [d, v] of cells) d.textContent = cm ? Math.round(v * 2.54) : v; all('#unit span').forEach((s, i) => s.classList.toggle('on', i === +cm)); update() };
+$('unit').onclick = () => { cm = !cm; for (const [d, v] of cells) d.textContent = cm ? Math.round(v * 2.54) : v; all('#unit span').forEach((s, i) => s.classList.toggle('on', i === +cm)); update(); ruler() };
+
+// the visitor's own hoodie against the four sizes. It compares and never recommends. Differences in cm come from the rounded numbers on show
+const WIDE = chart[0].map(d => +d.textContent), mine = $('mine'), OWN = 'vyr-chest'; let own = 0;
+function compare(v, cm) {
+  const r = x => cm ? Math.round(x * 2.54) : x, by = d => cm ? `${d} cm` : d === .5 ? 'half an inch' : d === 1 ? '1 inch' : `${d} inches`, same = WIDE.indexOf(v), up = WIDE.findIndex(w => w > v), low = up < 0 ? WIDE.length - 1 : up - 1;
+  return same >= 0 ? `Same as ${NAMES[same]}.` : [low >= 0 && `${NAMES[low]} is ${by(r(v) - r(WIDE[low]))} narrower`, up >= 0 && `${NAMES[up]} is ${by(r(WIDE[up]) - r(v))} wider`].filter(Boolean).join(', ') + '.';
+}
+function ruler() {
+  $('yours').classList.toggle('blank', !own); if (!own) { mine.value = 22.5; $('own').textContent = ''; $('match').textContent = 'Slide to what you measured.'; mine.setAttribute('aria-valuetext', 'Not set'); return }
+  const text = compare(own, cm), n = cm ? Math.round(own * 2.54) : own; mine.value = own;
+  $('own').textContent = n + (cm ? ' cm' : ' in'); mine.setAttribute('aria-valuetext', `${n} ${cm ? 'centimetres' : 'inches'}. ${text}`);
+  $('match').replaceChildren(...text.split(/\b(2XL|XL|L|M)\b/).map((t, i) => { if (i % 2 === 0) return t; const b = document.createElement('button'); b.type = 'button'; b.dataset.size = b.textContent = t; b.setAttribute('aria-label', `Take size ${t}`); b.onclick = take; return b }));
+}
+$('ticks').append(...WIDE.map((w, i) => { const s = document.createElement('span'); s.textContent = NAMES[i]; s.style.left = `calc(12px + (100% - 24px) * ${(w - mine.min) / (mine.max - mine.min)})`; return s }));
+const keepOwn = v => { own = v; try { localStorage.setItem(OWN, v) } catch {} ruler() };
+mine.oninput = () => { keepOwn(+mine.value); measure('chest') };
+let was = 0; mine.onpointerdown = () => { was = own }; mine.onpointercancel = () => keepOwn(was);                // the touch was a scroll, so put the number back
+try { const v = +localStorage.getItem(OWN); if (v >= 18 && v <= 27 && v * 2 % 1 === 0) own = v } catch {}
+ruler();
 try { const s = localStorage.getItem(KEEP); if (NAMES.includes(s)) form.elements.size.value = s } catch {}
 update();
 
