@@ -63,13 +63,14 @@ def go(name,w,h,spp):
     p=f"{OUT}/{name}.png"
     if os.path.exists(p): return
     S.render.resolution_x,S.render.resolution_y,S.render.resolution_percentage=w,h,100; S.cycles.samples=spp; S.render.filepath=p; t=time.time(); bpy.ops.render.render(write_still=True); print("DONE",name,round(time.time()-t,1),flush=True)
-flatten_hem(); job,o=(JOB+"-").split("-")[:2]; SZ=dict(L=(1440,900),P=(720,1440)).get(o); BIG=dict(L=(2560,1600),P=(1170,2340)).get(o)
+flatten_hem(); job,o=(JOB+"-").split("-")[:2]; SZ=dict(L=(1920,1200),P=(1080,2160)).get(o); BIG=dict(L=(2560,1600),P=(1170,2340)).get(o)
 if job=="keys":
     for i in [0,24,48,72,T1,T2,T3,190,T4]: frame(i,o); go(f"k{o}{i:03d}",SZ[0]//2,SZ[1]//2,32)
     frame(0,o); light(0,1,0); go(f"k{o}edge0",SZ[0]//2,SZ[1]//2,32); frame(T2,o); light(0,1,0); go(f"k{o}edgeB",SZ[0]//2,SZ[1]//2,32)
 if job=="film":
     a,b=(int(x) for x in(A_[2:4] or(0,N)))
-    for i in range(a,min(b,N)): frame(i,o); go(f"{o}{i:03d}",*SZ,64)
+    for i in range(a,min(b,N),2):      # every second frame: ink.js draws the views in between
+        frame(i,o); go(f"{o}{i:03d}",*SZ,64)
 
 def glow(which):        # lights out, one print shines
     light(0,0,0); W[1].default_value=0

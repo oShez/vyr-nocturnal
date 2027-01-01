@@ -1,4 +1,4 @@
-"""python pack.py RENDERS IMG  ->  compress film.py's PNGs into the site's img folder"""
+"""python pack.py RENDERS IMG  ->  compress film.py's stills and close-ups into the site's img folder. flow.py does the film itself"""
 import sys,glob,os
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
@@ -6,13 +6,12 @@ from PIL import Image,ImageChops
 R,O=sys.argv[1:3]; NIGHT=(7,11,23,255)
 name=lambda f:f"{O}/{os.path.basename(f)[:-4]}.webp"
 def over(f,bg): i=Image.open(f).convert("RGBA"); return Image.alpha_composite(Image.new("RGBA",i.size,bg),i).convert("RGB")
-def film(f): Image.open(f).save(name(f),quality=46,alpha_quality=70,method=5)
 def big(f): Image.open(f).save(name(f),quality=74,alpha_quality=90,method=5)
 def glow(f):                                                                # only the lit part. Paste the printed boxes into BOX in site.js
     i=over(f,(0,0,0,255)); x,y,X,Y=i.convert("L").point(lambda v:255*(v>2)).getbbox(); x,y,X,Y=max(0,x-24),max(0,y-24),min(i.width,X+24),min(i.height,Y+24)
     i.crop((x,y,X,Y)).save(name(f),quality=72,method=5); print(f"  {os.path.basename(f)[:-4]}: [{x/i.width:.5f}, {y/i.height:.5f}, {(X-x)/i.width:.5f}, {(Y-y)/i.height:.5f}],")
 with ThreadPoolExecutor(8) as e:
-    J=[e.submit(film,f) for k in "LP" for f in glob.glob(f"{R}/{k}[0-9][0-9][0-9].png")]+[e.submit(big,f) for g in("big","edge") for f in glob.glob(f"{R}/stills-*/{g}*.png")]+[e.submit(glow,f) for g in("ink","heart") for f in glob.glob(f"{R}/stills-*/{g}[LP].png")]; [j.result() for j in J]
+    J=[e.submit(big,f) for g in("big","edge") for f in glob.glob(f"{R}/stills-*/{g}*.png")]+[e.submit(glow,f) for g in("ink","heart") for f in glob.glob(f"{R}/stills-*/{g}[LP].png")]; [j.result() for j in J]
 M=R+"/macro/"
 for n in("hood","cuff"): over(M+n+".png",NIGHT).save(f"{O}/{n}.webp",quality=76,method=6)
 over(M+"hem.png",NIGHT).crop((0,50,2400,670)).save(f"{O}/hem.webp",quality=76,method=6)

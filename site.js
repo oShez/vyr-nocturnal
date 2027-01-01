@@ -9,15 +9,11 @@ const $ = id => document.getElementById(id), all = s => [...document.querySelect
 const clamp = x => Math.min(1, Math.max(0, x)), seg = (p, a, b) => clamp((p - a) / (b - a)), ease = (p, a, b) => { const t = seg(p, a, b); return t * t * (3 - 2 * t) };
 
 // ---------- the film. Frames: 0-96 turn to the back, -124 push in, -150 pull out on blue, -230 turn to the front
-const BACK = 96, CLOSE = 124, OUT = 150, LAST = 230, film = $('film'), stage = $('stage'), c = $('c'), ctx = c.getContext('2d'), upright = matchMedia('(max-aspect-ratio: 1/1)');
+const BACK = 96, CLOSE = 124, OUT = 150, LAST = 230, film = $('film'), stage = $('stage'), c = $('c'), ctx = c.getContext('2d'), g = $('g'), upright = matchMedia('(max-aspect-ratio: 1/1)');
 const PATH = [[0, 0], [.04, 0], [.26, BACK], [.3, BACK], [.42, CLOSE], [.83, CLOSE], [.89, OUT], [.955, LAST], [1, LAST]];
 const frameAt = p => { for (let i = 1; i < PATH.length; i++) if (p <= PATH[i][0]) { const [a, f] = PATH[i - 1], [b, g] = PATH[i]; return f + (g - f) * seg(p, a, b) } return LAST };
 const HEART = { P: [.3704, .2095], L: [.6261, .2625] };                     // where the heart sits in the close picture
-// the camera for the push in and pull out, same numbers as CAM in render/film.py: distance, target height, shift x, shift y.
-// Neighbouring pictures are resized onto the exact in-between view before blending, so the hoodie never shows double.
-const CAM = { P: [[1.95, 1.195, 0, 0], [1.18, 1.235, 0, -.32], [2.55, 1.195, 0, -.335]], L: [[2.72, 1.205, 0, 0], [1.52, 1.215, -.3, 0], [2.75, 1.205, .34, 0]] };
-const view = n => { const i = n < CLOSE ? 0 : 1, u = i ? (n - CLOSE) / (OUT - CLOSE) : (n - BACK) / (CLOSE - BACK), e = u * u * (3 - 2 * u); return CAM[kind][i].map((v, j) => v + (CAM[kind][i + 1][j] - v) * e) };
-let kind = '', reel, drawn = '', p = 0, want = 0, last = 0, rest = 0, dark = 0, spin = 0, spinTo = 0, long = 0, cm = false, lit = 0, held = false, grab = null, tall = 0, inside = true;
+let kind = '', reel, drawn = '', p = 0, want = 0, speed = 0, rush = 0, sized = 1, fits = 1, last = 0, rest = 0, dark = 0, spin = 0, spinTo = 0, long = 0, cm = false, lit = 0, held = false, grab = null, tall = 0, inside = true;
 
 // sharp pictures, unpacked off the main thread, no larger than this screen can show. Only the last few stay in memory.
 // BOX: the glow pictures are cropped to their lit part. x, y, width, height as shares of the full picture, printed by render/pack.py
@@ -34,30 +30,31 @@ function still(name) {
   for (const [k, v] of stills) if (stills.size > 4) { v.pic?.close(); stills.delete(k) }
 }
 function load() { const k = upright.matches ? 'P' : 'L'; if (k === kind) return; kind = k; reel?.stop(); still('edgeA' + k);
-  reel = Player(LAST + 1, i => `img/${k}${String(i).padStart(3, '0')}.webp`, BACK + 1, Promise.race([stills.get('edgeA' + k).wait, new Promise(r => setTimeout(r, 4000))]), (navigator.deviceMemory || 4) <= 4 ? 8 : 14) }
-function fit() { const r = Math.min(devicePixelRatio || 1, upright.matches ? 3 : 2), w = c.clientWidth, h = c.clientHeight, k = Math.min(1, 2560 / Math.max(w * r, h * r)); c.width = w * r * k; c.height = h * r * k; drawn = '' }
+  reel = Player(LAST / 2 + 1, i => `img/${k}${String(i * 2).padStart(3, '0')}.webp`, BACK / 2 + 1, Promise.race([stills.get('edgeA' + k).wait, new Promise(r => setTimeout(r, 4000))]), (navigator.deviceMemory || 4) <= 4 ? 4 : 7); paths() }
+function paths() { const k = kind; if (ink) fetch(`img/flow${k}.webp`).then(r => r.ok ? r.blob() : Promise.reject()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })).then(b => { if (k === kind) { ink.flowFrom(b, k); drawn = '' } }, () => setTimeout(() => { if (k === kind) paths() }, 2000)) }
+function fit() { const r = Math.min(devicePixelRatio || 1, upright.matches ? 3 : 2), w = c.clientWidth, h = c.clientHeight, k = Math.min(1, 2560 / Math.max(w * r, h * r)) * fine; c.width = w * r * k; c.height = h * r * k; g.width = c.width; g.height = c.height; dot = r * k; drawn = '' }
 
+let ink = null, dot = 1, fine = 1, slow = 0; const touch = [0, 0, 0], poke = { x: 0, y: 0, on: 0 };     // touch: where a finger or the mouse stirs the ink
 function paint(t, dt) {
-  let f = frameAt(p) - (LAST - OUT) * spin * spin * (3 - 2 * spin); f += (Math.round(f) - f) * clamp(rest / .15);   // at rest, settle on one clean frame
+  let f = frameAt(p) - (LAST - OUT) * spin * spin * (3 - 2 * spin); f += (Math.round(f / 2) * 2 - f) * clamp(rest / .15);   // at rest, settle on one clean frame
   const W = c.width, H = c.height;
   // lights: edge = only the rim is left, black = nothing is, dark = the glow is showing until the switch at .757
   const edge = ease(p, .42, .46), black = ease(p, .46, .48); dark = clamp(dark + (p > .42 && p < .757 && !held ? 1 : -1) * dt / .12);
   if (p > .2 && p < .8) { still('edgeB' + kind); still('ink' + kind); still('heart' + kind) }
-  let [A, B, mix] = reel.at(f); const stop = [0, BACK, CLOSE, OUT, LAST].find(s => Math.abs(s - f) < .01), sharp = stop !== undefined && lit && rest > .12 && still('big' + kind + String(stop).padStart(3, '0')); if (sharp) [A, B] = [sharp];
-  if (!A) return;
+  let [A, B, mix] = reel.at(f / 2); const stop = [0, BACK, CLOSE, OUT, LAST].find(s => Math.abs(s - f) < .01), sharp = stop !== undefined && lit && rest > .12 && still('big' + kind + String(stop).padStart(3, '0')); if (sharp) [A, B] = [sharp];
+  if (!A) return; for (const q of [A, B]) if (q && !q.box) q.box = FILM[kind].crop[q.__n];
   // arriving at the top: the logo paints on behind a dark hoodie, then the light snaps on
   const open = !lit && p < .01 && t < 4000 ? still('edgeA' + kind) : 0; if (!lit && (p >= .01 || t > 4000 || (open && t > intro + 1000))) lit = t;
-  const first = lit ? 1 - clamp((t - lit) / 120) : 1, glowing = dark > 0 && p > .48;
-  const key = [sharp ? 's' + stop : A.__n, B ? B.__n + mix.toFixed(3) : '', edge.toFixed(3), black.toFixed(3), dark.toFixed(2), first.toFixed(2)].join(); if (key === drawn && !glowing) return; drawn = key;
-  const s = Math.max(W / A.width, H / A.height), w = A.width * s, h = A.height * s, x = (W - w) / 2, y = (H - h) * (.5 - .45 * ease(p, .83, .9)), put = (im, a = 1) => { if (im && a > .004) { ctx.globalAlpha = a; ctx.drawImage(im, x + im.box[0] * w, y + im.box[1] * h, im.box[2] * w, im.box[3] * h); ctx.globalAlpha = 1 } };
-  ctx.clearRect(0, 0, W, H);
+  const first = lit ? 1 - clamp((t - lit) / 120) : 1, glowing = dark > 0 && p > .48, rise = ease(p, .83, .9);
+  // ink: lifts off the front, and lands as the print on the back. Then a lighter touch on the blue
+  const amt = ease(p, .045, .135) * (1 - ease(p, .17, .285)) + .999 * ease(p, .885, .915) * (1 - ease(p, .925, .962)), near = poke.on * (1 - edge * dark) * (p > .83 && p < .9 ? 0 : 1), inky = amt > 0 || touch[2] > .01, flip = p > .8 ? 1 : 0;
+  rush += (Math.min(1, Math.abs(speed) * 4.5) - rush) * (1 - Math.exp(-dt * 3)); touch[2] += (near - touch[2]) * (1 - Math.exp(-dt * 5)); if (inky) { touch[0] += (poke.x * dot - touch[0]) * (1 - Math.exp(-dt * 12)); touch[1] += (poke.y * dot - touch[1]) * (1 - Math.exp(-dt * 12)) }
+  const key = [sharp ? 's' + stop : A.__n, B ? B.__n + mix.toFixed(3) : '', edge.toFixed(3), black.toFixed(3), dark.toFixed(2), first.toFixed(2), amt.toFixed(4), rise.toFixed(4), fits.toFixed(4), inky && rush.toFixed(3), inky && touch.map(v => v.toFixed(2)).join()].join(); if (key === drawn && !glowing && !(amt > 0 && ink && !calm)) return; drawn = key;
+  const fw = A.width / A.box[2], fh = A.height / A.box[3], s = Math.max(W / fw, H / fh), w = fw * s, h = fh * s, x = (W - w) / 2, y = (H - h) * (.5 - .45 * rise), put = (im, a = 1) => { if (im && a > .004) { ctx.globalAlpha = a; ctx.drawImage(im, x + im.box[0] * w, y + im.box[1] * h, im.box[2] * w, im.box[3] * h); ctx.globalAlpha = 1 } };
+  ctx.clearRect(0, 0, W, H); const show = first < 1 && black * dark < 1, ox = x + (W * (upright.matches ? .5 : .23) - x) * (1 - fits), oy = y + (H * .12 - y) * (1 - fits), at = [ox, oy, w * fits, h * fits];
+  if (ink) ink.draw({ a: show && A, b: B, blend: mix || 0, cell: B ? [A.__n, B.__n - A.__n > 1 ? A.__n + 1 : -1] : [-1, -1], box: at, amt, scat: (.16 + .62 * rush) * (flip ? .6 : 1), T: calm ? 0 : t / 1000, pitch: dot * (kind === 'P' ? 4 * Math.sqrt(Math.max(1, w / dot / 422)) : 4.4), U: Math.min(w, h) * (kind === 'P' ? 1 : .8) * fits, flip, rise, touch }), ink.warm(reel.next()), g.at = f;
+  else if (show) { const q = mix > .5 && B || A; ctx.drawImage(q, ox + q.box[0] * at[2], oy + q.box[1] * at[3], q.box[2] * at[2], q.box[3] * at[3]) }
   if (!lit && !open) return;
-  if (first < 1) {
-    const zoom = n => { if (!(f >= BACK && f <= OUT && n >= BACK && n <= OUT)) return [x, y, w, h];
-      const a = view(n), b = view(f), u = kind === 'P' ? w : h, k = (a[0] - .11) / (b[0] - .11), at = q => [x + w / 2 - q[2] * u, y + h / 2 + q[3] * u - (1.2 - q[1]) * 100 / 36 * u / q[0]], [ax, ay] = at(a), [bx, by] = at(b); return [bx - (ax - x) * k, by - (ay - y) * k, w * k, h * k] };
-    const a = sharp ? [x, y, w, h] : zoom(A.__n), b = B && mix > .02 && zoom(B.__n), lay = (im, r, v) => { ctx.globalAlpha = v; ctx.drawImage(im, ...r); ctx.globalAlpha = 1 };
-    if (!b) lay(A, a, 1); else if (a[2] < b[2]) { lay(B, b, 1); lay(A, a, 1 - mix) } else { lay(A, a, 1); lay(B, b, mix) }   // the larger one goes underneath, so edges stay covered
-  }
   if (first) put(still('edgeA' + kind), first);
   if (!dark) return;
   put(still('edgeB' + kind), edge * dark); ctx.fillStyle = '#000'; ctx.globalAlpha = black * dark; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
@@ -72,28 +69,34 @@ function paint(t, dt) {
     if (grow < 1) { ctx.globalCompositeOperation = 'source-over'; const g = ctx.createRadialGradient(px, py, 0, px, py, Math.max(R, 1)); g.addColorStop(.72, '#0000'); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(x - w, y - h, w * 3, h * 3); ctx.globalCompositeOperation = 'lighter' } }
   put(still('heart' + kind), dark * beat * seg(p, .502, .515)); ctx.restore();
 }
-const on = (id, v) => $(id).classList.toggle('on', v), sizes = $('sizes'), jump = $('jump');
+const on = (id, v) => $(id).classList.toggle('on', v), sizes = $('sizes'), jump = $('jump'), prints = all('.print');
 function page() {                                                              // runs even when the film is off screen, so a fast jump can't leave anything stuck
   const past = scrollY > film.offsetHeight - innerHeight * .6, low = past && upright.matches, edge = sizes.getBoundingClientRect(), under = $('chart').getBoundingClientRect(), y = low ? innerHeight - 40 : 36, blue = edge.top < y ? edge.bottom > y : p > .889;
   on('first', p < .05); const night = p > .69 && p < .755; on('heart', night); on('lights', night); stage.classList.toggle('dark', night); if (!night && held) lamp(false); c.classList.toggle('hand', want >= .955); on('truth', p > .759 && p < .836); on('order', p > .945); on('turn', p > .945);
-  $('big').style.opacity = 1 - ease(p, .04, .085); const rise = ease(p, .83, .9); $('flood').style.transform = `translateY(${(1 - rise) * (innerWidth * .19 + 4) - rise * stage.offsetHeight}px)`;
+  $('big').style.opacity = 1 - ease(p, .04, .085); const rise = ease(p, .83, .9); if (!ink) $('flood').style.transform = `translateY(${(1 - rise) * (innerWidth * .19 + 4) - rise * stage.offsetHeight}px)`;
   $('top').classList.toggle('on', p > .085 && !past && (p < .44 || p > .69)); $('top').classList.toggle('navy', blue);
+  for (const e of prints) { const r = e.getBoundingClientRect(); if (r.bottom > -200 && r.top < innerHeight + 200) e.style.setProperty('--ink', clamp((innerHeight * .92 - r.top) / Math.min(innerHeight * .62, r.height + 200))) }   // photos print in from the top as they scroll up
   jump.classList.toggle('off', past ? low ? !pick() && edge.bottom >= innerHeight / 2 : under.top < 80 && under.bottom > 0 : want > .9 || (p > .44 && p < .69));   /* it keeps off the size guide: on phones until a size is chosen, elsewhere while the chart is under it */ jump.classList.toggle('low', past); jump.classList.toggle('navy', blue);
   const H = stage.offsetHeight, h = Math.max(H, innerWidth * 2), pin = H * .12, hem = (H - h) * .05 + h * .54;   // on phones, shrink the hoodie to end where the panel starts
-  const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - 12 - pin) / (hem - pin)) : 1; c.style.transform = size * short === 1 ? '' : `scale(${size * short})`;   // the hoodie is drawn at the chosen size's real length
+  const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - 12 - pin) / (hem - pin)) : 1; sized = size * short;   // the hoodie is drawn at the chosen size's real length
 }
 const end = () => film.offsetHeight - stage.offsetHeight, read = () => { const e = end(); if (tall && Math.abs(e - tall) > 1 && inside) scrollTo(0, want * e); tall = e; inside = scrollY <= e + 1; want = clamp(scrollY / e) }   /* turning the phone keeps your place */, intro = performance.now();
 let awake = true; const wake = () => { if (!awake) { awake = true; last = performance.now(); requestAnimationFrame(loop) } };   // below the film nothing moves, so the loop sleeps until something does
 addEventListener('scroll', () => { read(); wake() }, { passive: true });
 new ResizeObserver(() => { load(); fit(); read(); paint(last, 0); wake() }).observe(stage);
+try { ink = Ink(g, FILM) } catch (e) { console.error(e) } stage.classList.toggle('inked', !!ink); if (ink) ink.onback = () => { paths(); drawn = '' };
 load(); fit(); read(); p = want;
 function loop(t) {
-  const dt = Math.min(.1, Math.max(0, (t - last) / 1000)); last = t; p += (want - p) * (1 - Math.exp(-dt * 9)); if (Math.abs(want - p) < 2e-5) p = want;
+  const dt = Math.min(.1, Math.max(0, (t - last) / 1000)); last = t; 
+  const d = p - want, k = speed + 13 * d, q = Math.exp(-13 * dt); p = want + (d + k * dt) * q; speed = (speed - 13 * k * dt) * q;   // a spring with no bounce: it starts as gently as it stops
+  if (Math.abs(want - p) < 2e-5 && Math.abs(speed) < 1e-3) { p = want; speed = 0 }
+  fits += (sized - fits) * (calm ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(sized - fits) < 5e-4) fits = sized;
+  if (ink && speed && dt) { slow += ((dt > .026) - slow) * .05; if (slow > .6 && fine > .5) { fine -= .25; slow = 0; fit() } }   // a phone that can't keep up gets a softer picture, not a stutter
   if (want < .95) { grab = null; back(0) }
   if (!grab?.on) { spin = clamp(spin + Math.sign(spinTo - spin) * dt / 1.1); if (Math.abs(spin - spinTo) < .02) spin = spinTo }
   rest = p === want && spin === spinTo && !grab?.on ? rest + dt : 0;
   if (scrollY < film.offsetHeight || !drawn) paint(t, dt); page();
-  if (scrollY >= film.offsetHeight && p === want && spin === spinTo) awake = false; else requestAnimationFrame(loop);
+  if (scrollY >= film.offsetHeight && p === want && spin === spinTo && fits === sized && !poke.on && touch[2] < .01) awake = false; else requestAnimationFrame(loop);
 }
 
 // ---------- ordering
@@ -138,6 +141,11 @@ c.onpointerup = c.onpointercancel = c.onlostpointercapture = e => {
   back(Math.abs(v) > .4 ? +(v > 0) : +(spin > .5));
 };
 
+// a finger or the mouse parts the ink. Touch moves are read while the page scrolls, and never stop it
+stage.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { poke.x = e.clientX; poke.y = e.clientY; poke.on = 1 } }); stage.addEventListener('mouseleave', () => { poke.on = 0 });
+for (const k of ['touchstart', 'touchmove']) stage.addEventListener(k, e => { const q = e.touches[0]; if (!poke.on) { touch[0] = q.clientX * dot; touch[1] = q.clientY * dot } poke.x = q.clientX; poke.y = q.clientY; poke.on = 1 }, { passive: true });
+for (const k of ['touchend', 'touchcancel']) stage.addEventListener(k, () => { poke.on = 0 }, { passive: true });
+
 // ---------- holding the black screen puts the lights on
 let fuse = 0, flash = 0;
 function lamp(v) { held = v; $('lights').setAttribute('aria-pressed', v) }
@@ -148,7 +156,7 @@ stage.onpointerleave = e => { if (e.pointerType === 'mouse') stage.onpointercanc
 addEventListener('blur', stage.onpointercancel);
 stage.oncontextmenu = e => { if (stage.classList.contains('dark')) e.preventDefault() };
 $('lights').onclick = e => { if (!e.detail) lamp(!held) };                     // keyboard: on and off
-const cut = y => { scrollTo(0, y); read(); p = want; wake() };                          // a hard cut, so nobody has to sit through the film to buy
+const cut = y => { scrollTo(0, y); read(); p = want; speed = 0; wake() };                          // a hard cut, so nobody has to sit through the film to buy
 jump.onclick = e => { e.preventDefault(); cut(end()); page(); form.elements.size[0].focus({ preventScroll: true }) };
 $('people').onclick = e => { e.preventDefault(); go(sizes.offsetTop); sizes.focus({ preventScroll: true }) };
 all('a.brand').forEach(a => a.onclick = e => { e.preventDefault(); cut(0) });

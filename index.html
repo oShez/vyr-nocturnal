@@ -40,6 +40,7 @@
   <div id="stage">
     <div class="brand" id="big"></div>
     <div id="flood"></div>
+    <canvas id="g" aria-hidden="true"></canvas>
     <canvas id="c" role="img" aria-label="The Nocturnal hoodie in midnight navy. The front is plain with a small blue logo. The back has a full ribcage and spine printed in blue, with a red heart."></canvas>
     <div id="first" class="say"><h1>Nocturnal</h1><p>Wait till you see the back.</p><p class="bare">RM90. M, L, XL, 2XL.</p></div>
     <h2 id="heart" class="say">Heart on<br>your back.</h2>
@@ -102,7 +103,7 @@
 
 <section id="crew">
   <div id="reel" tabindex="0" role="group" aria-label="Five people wearing the hoodie. Scroll sideways to see everyone.">
-    <div>
+    <div class="print">
       <img src="img/crew.webp" width="884" height="439" loading="lazy" alt="Five people wearing the Nocturnal hoodie at night, with the Petronas Towers behind them">
       <button type="button" data-size="XL" style="left:13.7%;top:21.6%" aria-label="Take size XL, worn by the person on the far left">XL</button>
       <button type="button" data-size="L" style="left:29.5%;top:62.6%" aria-label="Take size L, worn by the person second from the left">L</button>
@@ -115,8 +116,8 @@
 </section>
 
 <section id="cloth">
-  <div class="shot"><img src="img/hood.webp" width="1440" height="1728" loading="lazy" alt="Looking into the open hood, lined with a second layer of fleece"><h2>Two<br>layers.</h2></div>
-  <div class="shot low"><img src="img/cuff.webp" width="1440" height="1872" loading="lazy" alt="The ribbed cuff, with two rows of stitching where it meets the sleeve"><h2>Stitched<br>twice.</h2></div>
+  <div class="shot print"><img src="img/hood.webp" width="1440" height="1728" loading="lazy" alt="Looking into the open hood, lined with a second layer of fleece"><h2>Two<br>layers.</h2></div>
+  <div class="shot low print"><img src="img/cuff.webp" width="1440" height="1872" loading="lazy" alt="The ribbed cuff, with two rows of stitching where it meets the sleeve"><h2>Stitched<br>twice.</h2></div>
   <p>285 g/m² fleece (8.4 oz), half cotton, half polyester, preshrunk. Double-needle stitching at the cuffs and waistband, both ribbed with spandex. Double-lined hood with a colour-matched drawcord, a pouch pocket, and a neck label that tears away. The print doesn’t glow in the dark.</p>
   <p>Delivery is RM10. Or collect it free at Sunway Campus, Bandar Sunway.</p>
 </section>
@@ -125,6 +126,8 @@
 
 <footer><a class="brand" href="#film" aria-label="VYR, back to the start"></a><img src="img/hem.webp" width="2400" height="620" loading="lazy" alt=""></footer>
 <script src="player.js" onerror="document.documentElement.className = ''"></script>
+<script src="film.js"></script>
+<script src="ink.js"></script>
 <script src="site.js" onerror="document.documentElement.className = ''"></script>
 </body>
 </html>
