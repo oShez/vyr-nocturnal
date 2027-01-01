@@ -24,7 +24,9 @@ header.navy .brand{background:var(--night)}
 #jump.off:not(:focus-visible){opacity:0;visibility:hidden}
 #jump.navy{background:var(--night);color:var(--pale);box-shadow:0 0 0 8px var(--blue)}
 
-#film{height:720vh;height:720lvh;--bar:calc(100lvh - 100svh);position:relative}
+#film{height:720vh;height:720lvh;position:relative}
+/* --bar: what the phone's toolbar covers. The order panel follows the toolbar, the captions stay put */
+@supports(height:100dvh){#film{--bar:calc(100lvh - 100svh)}#order{--bar:calc(100lvh - 100dvh)}}
 #stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;background:var(--night)}
 #stage>*{position:absolute}
 #big{left:50%;top:3vh;width:min(88vw,165vh);translate:-50% 0;animation:paint .9s .1s cubic-bezier(.6,0,.2,1) backwards}
@@ -165,18 +167,29 @@ html:not(.js) #flood::before{display:none}
  #heart{top:auto;bottom:calc(44px + var(--bar,0px));translate:none;font-size:32vw}
  #truth{bottom:calc(32px + var(--bar,0px))}
  #lights{left:auto;right:20px;top:auto;bottom:calc(4px + var(--bar,0px))}
- #order{left:20px;right:20px;width:auto;max-width:520px;margin:auto;top:auto;bottom:calc(8px + env(safe-area-inset-bottom) + var(--bar,0px));translate:none}
- .name{display:flex;justify-content:space-between;margin-bottom:10px}
+ /* one rhythm: 14px between rows, 10px from a control to its words, 20px around the name */
+ #order{left:20px;right:20px;width:auto;max-width:520px;margin:auto;top:auto;bottom:calc(12px + env(safe-area-inset-bottom) + var(--bar,0px));translate:none;display:grid;grid-template-columns:1fr auto;gap:14px 10px;align-items:center}
+ #order>*{grid-column:1/-1;margin:0}
+ #order .name{display:flex;justify-content:space-between;margin-bottom:6px}
  .name h2,.name p{font-size:52px}
- legend{margin-bottom:6px}
- #people{margin-top:-90px}
- #fit{margin:6px 0 10px}
- .buy{margin-top:10px}
- #note{margin-top:6px;line-height:1.35;min-height:2.7em}
- #sizes{display:block;padding-top:96px;padding-bottom:calc(248px + env(safe-area-inset-bottom))}
+ #order legend{position:absolute;opacity:0}
+ #order #fit{grid-area:2/1;line-height:24px;margin-bottom:-4px;font-size:min(15px,4.05vw)}
+ #order #people{grid-area:2/2;position:static;margin:-10px 0 -14px}
+ .buy{min-height:54px}
+ #order #note{line-height:20px;min-height:40px;margin-top:-4px}
+ /* title, hoodie and the whole chart on one screen, then the ruler with its instructions */
+ #sizes{display:flex;flex-direction:column;align-items:stretch;padding-top:44px;padding-bottom:calc(232px + env(safe-area-inset-bottom))}
+ .how,.chart{display:contents}
  #sizes h2{font-size:52px}
- figure{margin:24px 0 16px}
- figure text{font-size:48px}
+ #sizes .row{margin:0;align-items:center}
+ figure{width:min(68%,300px,34vh);margin:12px auto 8px}
+ figure text{font-size:62px;transform:translateY(14px)}
+ #m-shoulder text{transform:translate(-72px,14px)}
+ .chart .flat{order:1;margin-top:12px}
+ .how p{order:2;margin-top:40px}
+ #yours{order:3;margin-top:20px}
+ td,th,thead button{height:48px}
+ tbody button{height:47px}
  #crew{display:block;padding:0}
  #reel{width:auto;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
  #reel::-webkit-scrollbar{display:none}
@@ -194,13 +207,12 @@ html:not(.js) #flood::before{display:none}
  footer .brand{width:92vw;margin-bottom:-10.4vw}
  footer img{height:230px}
  #jump.low{top:auto;left:20px;right:20px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:54px;font-size:18px}
+ #jump.low.navy{box-shadow:0 20px 0 20px var(--blue)}   /* the guide fades out behind the button */
+ #jump.low.navy::before{content:"";position:absolute;left:-20px;right:-20px;bottom:100%;height:48px;background:linear-gradient(#4d80e000,var(--blue) 80%);pointer-events:none}
 }
 @media(max-aspect-ratio:1/1) and (max-height:760px){
  #heart{font-size:28vw}
- .get legend{position:absolute;opacity:0}
- #fit{margin-bottom:8px}
- fieldset span{height:44px}
- #people{margin-top:-86px}
+ fieldset span{height:46px}
  .buy{min-height:50px}
 }
 /* phones held sideways */

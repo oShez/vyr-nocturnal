@@ -71,14 +71,15 @@ function paint(t, dt) {
 }
 const on = (id, v) => $(id).classList.toggle('on', v), sizes = $('sizes'), jump = $('jump'), prints = all('.print');
 function page() {                                                              // runs even when the film is off screen, so a fast jump can't leave anything stuck
-  const past = scrollY > film.offsetHeight - innerHeight * .6, low = past && upright.matches, edge = sizes.getBoundingClientRect(), under = $('chart').getBoundingClientRect(), y = low ? innerHeight - 40 : 36, blue = edge.top < y ? edge.bottom > y : p > .889;
+  const past = scrollY > film.offsetHeight - innerHeight * .6, low = past && upright.matches, edge = sizes.getBoundingClientRect(), under = $('chart').getBoundingClientRect(), y = low ? innerHeight - 40 : 36, blue = edge.top < y ? edge.bottom - (low ? 230 : 0) > y : p > .889;   // on phones the button turns pale before the blue breaks into dots
+ 
   on('first', p < .05); const night = p > .69 && p < .755; on('heart', night); on('lights', night); stage.classList.toggle('dark', night); if (!night && held) lamp(false); c.classList.toggle('hand', want >= .955); on('truth', p > .759 && p < .836); on('order', p > .945); on('turn', p > .945);
   $('big').style.opacity = 1 - ease(p, .04, .085); const rise = ease(p, .83, .9); if (!ink) $('flood').style.transform = `translateY(${(1 - rise) * (innerWidth * .19 + 4) - rise * stage.offsetHeight}px)`;
   $('top').classList.toggle('on', p > .085 && !past && (p < .44 || p > .69)); $('top').classList.toggle('navy', blue);
   for (const e of prints) { const r = e.getBoundingClientRect(); if (r.bottom > -200 && r.top < innerHeight + 200) e.style.setProperty('--ink', clamp((innerHeight * .92 - r.top) / Math.min(innerHeight * .62, r.height + 200))) }   // photos print in from the top as they scroll up
   jump.classList.toggle('off', past ? low ? !pick() && edge.bottom >= innerHeight / 2 : under.top < 80 && under.bottom > 0 : want > .9 || (p > .44 && p < .69));   /* it keeps off the size guide: on phones until a size is chosen, elsewhere while the chart is under it */ jump.classList.toggle('low', past); jump.classList.toggle('navy', blue);
   const H = stage.offsetHeight, h = Math.max(H, innerWidth * 2), pin = H * .12, hem = (H - h) * .05 + h * .54;   // on phones, shrink the hoodie to end where the panel starts
-  const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - 12 - pin) / (hem - pin)) : 1; sized = size * short;   // the hoodie is drawn at the chosen size's real length
+  const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - 20 - pin) / (hem - pin)) : 1; sized = size * short;   // the hoodie is drawn at the chosen size's real length
 }
 const end = () => film.offsetHeight - stage.offsetHeight, read = () => { const e = end(); if (tall && Math.abs(e - tall) > 1 && inside) scrollTo(0, want * e); tall = e; inside = scrollY <= e + 1; want = clamp(scrollY / e) }   /* turning the phone keeps your place */, intro = performance.now();
 let awake = true; const wake = () => { if (!awake) { awake = true; last = performance.now(); requestAnimationFrame(loop) } };   // below the film nothing moves, so the loop sleeps until something does
@@ -108,7 +109,7 @@ function update() {
   $('pay').textContent = !s ? 'Choose a size' : CHECKOUT ? `Buy size ${s}, RM${total}` : `Message us for size ${s}`;
   jump.textContent = (CHECKOUT ? s ? `Buy size ${s}` : 'Buy' : s ? `Size ${s}` : 'See sizes') + ', RM90';   // the hoodie's own price. The total shows where delivery is chosen
   $('note').textContent = (total === 100 ? 'RM100 with delivery.' : 'RM90, collected at Sunway Campus.') + (CHECKOUT || !s ? '' : ' We’ll copy your order to paste in our Instagram chat.');
-  $('fit').textContent = s ? `${chart[0][n].textContent} ${cm ? 'cm' : 'inches'} across the chest, ${chart[1][n].textContent} long.` : 'Relaxed cut, dropped shoulders.';
+  $('fit').textContent = s ? `Chest ${chart[0][n].textContent} ${cm ? 'cm' : 'in'}, length ${chart[1][n].textContent} ${cm ? 'cm' : 'in'}.` : 'Relaxed cut, dropped shoulders.';
   all('button[data-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === s));
   chart.forEach(r => r.forEach((d, i) => d.classList.toggle('on', i === n)));
   measure(); wake();
