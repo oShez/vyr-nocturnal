@@ -16,14 +16,22 @@ const CAM = { P: [[1.95, 1.195, 0, 0], [1.18, 1.235, 0, -.32], [2.55, 1.195, 0, 
 const view = n => { const i = n < CLOSE ? 0 : 1, u = i ? (n - CLOSE) / (OUT - CLOSE) : (n - BACK) / (CLOSE - BACK), e = u * u * (3 - 2 * u); return CAM[kind][i].map((v, j) => v + (CAM[kind][i + 1][j] - v) * e) };
 let kind = '', reel, drawn = '', p = 0, want = 0, last = 0, rest = 0, dark = 0, spin = 0, spinTo = 0, long = 0, cm = false, lit = 0, tall = 0, inside = true;
 
-// sharp pictures, unpacked off the main thread. Only the last few stay in memory.
+// sharp pictures, unpacked off the main thread, no larger than this screen can show. Only the last few stay in memory.
+// BOX: the glow pictures are cropped to their lit part. x, y, width, height as shares of the full picture, printed by render/pack.py
+const BOX = { heartL: [.46250, 0, .37148, .62438], inkL: [.44141, .04938, .48789, .93312], heartP: [.01766, .00684, .83932, .65726], inkP: [0, .05385, 1, .62536] };
+const unpack = (name, blob) => {
+  const box = BOX[name], tall = name.endsWith('P') || name.startsWith('bigP'), a = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height), r = Math.min(devicePixelRatio || 1, tall ? 3 : 2);
+  const full = tall ? box ? 1755 : 1170 : 2560, need = Math.min(2560, r * (tall ? Math.max(b, a / 2) : Math.max(a, b * 1.6))) * (box ? 2.2 : 1);
+  return need < full ? createImageBitmap(blob, { resizeWidth: Math.round(need * (box ? box[2] : 1)), resizeQuality: 'high' }).catch(() => createImageBitmap(blob)) : createImageBitmap(blob);
+};
 const stills = new Map();
 function still(name) {
   let s = stills.get(name); if (s) { stills.delete(name); stills.set(name, s); return s.pic }
-  stills.set(name, s = {}); fetch(`img/${name}.webp`).then(r => r.ok ? r.blob() : Promise.reject()).then(createImageBitmap).then(b => { if (stills.get(name) === s) { s.pic = b; drawn = '' } else b.close() }, () => setTimeout(() => { if (stills.get(name) === s) stills.delete(name) }, 2000));
-  for (const [k, v] of stills) if (stills.size > 5) { v.pic?.close(); stills.delete(k) }
+  stills.set(name, s = {}); s.wait = fetch(`img/${name}.webp`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => unpack(name, new Blob([b])))   /* not r.blob(): Chrome fails that on a preload still arriving */.then(b => { b.box = BOX[name] || [0, 0, 1, 1]; if (stills.get(name) === s) { s.pic = b; drawn = '' } else b.close() }, () => setTimeout(() => { if (stills.get(name) === s) stills.delete(name) }, 2000));
+  for (const [k, v] of stills) if (stills.size > 4) { v.pic?.close(); stills.delete(k) }
 }
-function load() { const k = upright.matches ? 'P' : 'L'; if (k === kind) return; kind = k; reel?.stop(); reel = Player(LAST + 1, i => `img/${k}${String(i).padStart(3, '0')}.webp`) }
+function load() { const k = upright.matches ? 'P' : 'L'; if (k === kind) return; kind = k; reel?.stop(); still('edgeA' + k);
+  reel = Player(LAST + 1, i => `img/${k}${String(i).padStart(3, '0')}.webp`, BACK + 1, Promise.race([stills.get('edgeA' + k).wait, new Promise(r => setTimeout(r, 4000))]), (navigator.deviceMemory || 4) <= 4 ? 8 : 14) }
 function fit() { const r = Math.min(devicePixelRatio || 1, upright.matches ? 3 : 2), w = c.clientWidth, h = c.clientHeight, k = Math.min(1, 2560 / Math.max(w * r, h * r)); c.width = w * r * k; c.height = h * r * k; drawn = '' }
 
 function paint(t, dt) {
@@ -32,13 +40,13 @@ function paint(t, dt) {
   // lights: edge = only the rim is left, black = nothing is, dark = the glow is showing until the switch at .77
   const edge = ease(p, .42, .46), black = ease(p, .46, .48); dark = clamp(dark + (p > .42 && p < .77 ? 1 : -1) * dt / .12);
   if (p > .2 && p < .8) { still('edgeB' + kind); still('ink' + kind); still('heart' + kind) }
-  let [A, B, mix] = reel.at(f); const stop = [0, BACK, CLOSE, OUT, LAST].find(s => Math.abs(s - f) < .01), sharp = stop !== undefined && rest > .12 && still('big' + kind + String(stop).padStart(3, '0')); if (sharp) [A, B] = [sharp];
+  let [A, B, mix] = reel.at(f); const stop = [0, BACK, CLOSE, OUT, LAST].find(s => Math.abs(s - f) < .01), sharp = stop !== undefined && lit && rest > .12 && still('big' + kind + String(stop).padStart(3, '0')); if (sharp) [A, B] = [sharp];
   if (!A) return;
   // arriving at the top: the logo paints on behind a dark hoodie, then the light snaps on
   const open = !lit && p < .01 && t < 4000 ? still('edgeA' + kind) : 0; if (!lit && (p >= .01 || t > 4000 || (open && t > intro + 1000))) lit = t;
   const first = lit ? 1 - clamp((t - lit) / 120) : 1, glowing = dark > 0 && p > .48;
   const key = [sharp ? 's' + stop : A.__n, B ? B.__n + mix.toFixed(3) : '', edge.toFixed(3), black.toFixed(3), dark.toFixed(2), first.toFixed(2)].join(); if (key === drawn && !glowing) return; drawn = key;
-  const s = Math.max(W / A.width, H / A.height), w = A.width * s, h = A.height * s, x = (W - w) / 2, y = (H - h) * (.5 - .45 * ease(p, .83, .9)), put = (im, a = 1) => { if (im && a > .004) { ctx.globalAlpha = a; ctx.drawImage(im, x, y, w, h); ctx.globalAlpha = 1 } };
+  const s = Math.max(W / A.width, H / A.height), w = A.width * s, h = A.height * s, x = (W - w) / 2, y = (H - h) * (.5 - .45 * ease(p, .83, .9)), put = (im, a = 1) => { if (im && a > .004) { ctx.globalAlpha = a; ctx.drawImage(im, x + im.box[0] * w, y + im.box[1] * h, im.box[2] * w, im.box[3] * h); ctx.globalAlpha = 1 } };
   ctx.clearRect(0, 0, W, H);
   if (!lit && !open) return;
   if (first < 1) {
@@ -72,15 +80,17 @@ function page() {                                                              /
   const size = want > .9 && long ? long / 29 : 1, short = want > .9 && upright.matches ? Math.min(1, ($('order').offsetTop - pin) / (hem - pin)) : 1; c.style.transform = size * short === 1 ? '' : `scale(${size * short})`;   // the hoodie is drawn at the chosen size's real length
 }
 const end = () => film.offsetHeight - stage.offsetHeight, read = () => { const e = end(); if (tall && Math.abs(e - tall) > 1 && inside) scrollTo(0, want * e); tall = e; inside = scrollY <= e + 1; want = clamp(scrollY / e) }   /* turning the phone keeps your place */, intro = performance.now();
-addEventListener('scroll', read, { passive: true });
-new ResizeObserver(() => { load(); fit(); read(); paint(last, 0) }).observe(stage);
+let awake = true; const wake = () => { if (!awake) { awake = true; last = performance.now(); requestAnimationFrame(loop) } };   // below the film nothing moves, so the loop sleeps until something does
+addEventListener('scroll', () => { read(); wake() }, { passive: true });
+new ResizeObserver(() => { load(); fit(); read(); paint(last, 0); wake() }).observe(stage);
 load(); fit(); read(); p = want;
-(function loop(t) {
-  const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; p += (want - p) * (1 - Math.exp(-dt * 9)); if (Math.abs(want - p) < 2e-5) p = want;
+function loop(t) {
+  const dt = Math.min(.1, Math.max(0, (t - last) / 1000)); last = t; p += (want - p) * (1 - Math.exp(-dt * 9)); if (Math.abs(want - p) < 2e-5) p = want;
   if (want < .95) back(0); spin = clamp(spin + Math.sign(spinTo - spin) * dt / 1.1); if (Math.abs(spin - spinTo) < .02) spin = spinTo;
   rest = p === want && spin === spinTo ? rest + dt : 0;
-  if (scrollY < film.offsetHeight || !drawn) paint(t, dt); page(); requestAnimationFrame(loop);
-})(performance.now());
+  if (scrollY < film.offsetHeight || !drawn) paint(t, dt); page();
+  if (scrollY >= film.offsetHeight && p === want && spin === spinTo) awake = false; else requestAnimationFrame(loop);
+}
 
 // ---------- ordering
 const NAMES = ['M', 'L', 'XL', '2XL'], form = $('order'), pick = () => form.elements.size.value;
@@ -94,7 +104,7 @@ function update() {
   $('fit').textContent = s ? `${chart[0][n].textContent} ${cm ? 'cm' : 'inches'} across the chest, ${chart[1][n].textContent} long.` : 'Relaxed cut, dropped shoulders.';
   all('button[data-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === s));
   chart.forEach(r => r.forEach((d, i) => d.classList.toggle('on', i === n)));
-  measure();
+  measure(); wake();
 }
 const KEEP = 'vyr-size';                                                     // the chosen size survives a closed tab. Private windows may refuse, which is fine
 const save = () => { try { localStorage.setItem(KEEP, pick()) } catch {} };
@@ -106,7 +116,7 @@ form.onsubmit = e => {
   location.href = CHECKOUT.replace('{size}', encodeURIComponent(s)).replace('{get}', form.elements.get.value);
 };
 $('turn').onclick = () => back(spinTo ? 0 : 1);
-const cut = y => { scrollTo(0, y); read(); p = want };                          // a hard cut, so nobody has to sit through the film to buy
+const cut = y => { scrollTo(0, y); read(); p = want; wake() };                          // a hard cut, so nobody has to sit through the film to buy
 jump.onclick = e => { e.preventDefault(); cut(end()); page(); form.elements.size[0].focus({ preventScroll: true }) };
 $('people').onclick = e => { e.preventDefault(); go(sizes.offsetTop) };
 all('a.brand').forEach(a => a.onclick = e => { e.preventDefault(); cut(0) });
@@ -129,6 +139,8 @@ all('tbody button').forEach(b => b.onclick = () => measure(b.dataset.m));
 $('unit').onclick = () => { cm = !cm; for (const [d, v] of cells) d.textContent = cm ? Math.round(v * 2.54) : v; all('#unit span').forEach((s, i) => s.classList.toggle('on', i === +cm)); update() };
 try { const s = localStorage.getItem(KEEP); if (NAMES.includes(s)) form.elements.size.value = s } catch {}
 update();
+
+loop(performance.now());
 
 // phones: start the photo on the middle of the group, with people cut off on both sides to show there is more
 const strip = $('reel'), middle = () => { strip.scrollLeft = strip.scrollWidth * .295 + 22 }; middle(); strip.querySelector('img').onload = middle;

@@ -1,3 +1,5 @@
+@font-face{font-family:Imbue;src:url(fonts/Imbue.woff2) format("woff2");font-weight:300 400;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans.woff2) format("woff2");font-weight:400 600;font-display:swap}
 /* one night, one light switch: every screen is lit cloth on night, true black, or flat blue */
 :root{--night:#070b17;--blue:#4d80e0;--pale:#e3e9f7;--dim:#95a2c2;--pad:clamp(20px,6vw,96px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
