@@ -2,7 +2,9 @@
 function Player(count, url, split, gate, ahead = 14) {
   const blobs = [], ready = new Map(), busy = new Set(), todo = new Set(Array(count).keys()); let at = 0, dir = 1, loading = 0, dead = false, open = false;
   if (navigator.connection?.saveData) for (let i = 1; i < count; i += 2) todo.delete(i);
-  const rank = i => { const step = i % 16 && i < count - 1 ? i % 8 ? i % 4 ? i % 2 ? 9 : 3 : 2 : 1 : 0; return (step ? step + (i < split === at < split ? 0 : step > 3 ? 1 : 4) : 0) * 1e4 + Math.abs(i - at) };
+  const rank = i => {                                                          // every 16th here (every 32nd in the other half), then 8th, 4th, 2nd, and the odd ones last
+    const here = i < split === at < split, step = i === count - 1 || i % (here ? 16 : 32) === 0 ? 0 : i % 8 === 0 ? 1 : i % 4 === 0 ? 2 : i % 2 === 0 ? 3 : 9, d = (i - at) * dir;
+    return (step && step + (here ? 0 : step > 3 ? 1 : 4)) * 1e4 + (d < 0 ? -3 * d : d) };
   const next = () => { let n = -1, r = Infinity; for (const i of todo) { const k = rank(i); if (k < r) { r = k; n = i } } todo.delete(n); return n };
   const download = () => { while (!dead && loading < (open ? 6 : 1) && todo.size) { const i = next(); loading++; fetch(url(i)).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { blobs[i] = b }, () => new Promise(r => setTimeout(r, 2000)).then(() => { todo.add(i) })).finally(() => { loading--; if (open) download(); unpack() }) } };
   const unpack = () => {
