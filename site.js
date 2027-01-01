@@ -16,20 +16,11 @@ let kind = '', frames = [], sharp = {}, drawn = null, p = 0, want = 0, last = 0,
 
 const picture = (src, first) => { const im = new Image; im.decoding = 'async'; if (first) im.fetchPriority = 'high'; im.onload = () => { drawn = null }; im.src = src; return im };
 const ready = im => im && im.complete && im.naturalWidth;
-function load() {                                                              // rough first, then fill the gaps
-  const k = upright.matches ? 'P' : 'L'; if (k === kind) return; kind = k; frames = []; sharp = {}; const mine = frames, order = [];
-  sharp[0] = picture(`img/big${k}000.webp`, true);
-  for (const s of [16, 8, 4, 2, 1]) for (let i = 0; i <= LAST; i += s) if (!order.includes(i)) order.push(i);
-  let busy = 0; const next = () => { while (busy < 6 && order.length && mine === frames) { const i = order.shift(), im = frames[i] = picture(`img/${k}${String(i).padStart(3, '0')}.webp`); busy++; im.addEventListener('load', done); im.addEventListener('error', done) } }, done = () => { busy--; next() };
-  const go = () => { next(); for (const i of STOPS) sharp[i] ||= picture(`img/big${k}${String(i).padStart(3, '0')}.webp`); $('ink').src = `img/ink${k}.webp`; $('heart').src = `img/heart${k}.webp` };
-  ready(sharp[0]) ? go() : (sharp[0].addEventListener('load', go, { once: true }), sharp[0].addEventListener('error', go, { once: true }));
-}
-function best(i) { for (let d = 0; d <= LAST; d++) { if (ready(frames[i - d])) return frames[i - d]; if (ready(frames[i + d])) return frames[i + d] } return ready(sharp[0]) ? sharp[0] : null }
+let film2;function load() { const k = upright.matches ? 'P' : 'L'; if (k === kind) return; kind = k; film2?.stop(); film2 = Player(139, i => `img/${k}${String(i).padStart(3, '0')}.webp`); $('ink').src = `img/ink${k}.webp`; $('heart').src = `img/heart${k}.webp` }
 function fit() { const r = Math.min(devicePixelRatio || 1, upright.matches ? 3 : 2), w = c.clientWidth, h = c.clientHeight, k = Math.min(1, 2560 / Math.max(w * r, h * r)); c.width = w * r * k; c.height = h * r * k; drawn = null }
 function paint(t) {
-  const f = frameAt(p), i = Math.round(f), im = Math.abs(f - i) < .02 && ready(sharp[i]) ? sharp[i] : best(i);
-  // by the order panel, crop the bottom and keep the hood
-  if (im && im !== drawn) { const s = Math.max(c.width / im.naturalWidth, c.height / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(im, (c.width - w) / 2, (c.height - h) * (.5 - .42 * ease(p, .78, .9)), w, h); drawn = im }
+  const [A, B, mix] = film2.at(frameAt(p)), key = A && A.__n + '/' + (B ? B.__n + mix.toFixed(3) : '');
+  if (A && key !== drawn) { const s = Math.max(c.width / A.width, c.height / A.height), w = A.width * s, h = A.height * s, box = [(c.width - w) / 2, (c.height - h) * (.5 - .42 * ease(p, .78, .9)), w, h]; ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(A, ...box); if (B && mix > .02) { ctx.globalAlpha = mix; ctx.drawImage(B, ...box); ctx.globalAlpha = 1 } drawn = key }
   const night = show(p, .6, .66, .73, .775), q = (t / 1150) % 1 /* 52 beats a minute, a heart at rest */;
   $('dark').style.opacity = .94 * night; see($('ink'), night);
   see($('heart'), show(p, .64, .67, .73, .77) * (calm ? 1 : .5 + .5 * Math.max(Math.exp(-((q - .12) ** 2) / .004), .7 * Math.exp(-((q - .36) ** 2) / .005))));
