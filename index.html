@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VYR Nocturnal hoodie</title>
+<meta name="claude:search" content="Product page for the VYR Nocturnal hoodie. Scrolling moves a camera around the navy hoodie, in on the hood and cuff, then round to the back, where the lights go out and the ribcage print glows with a beating red heart. Below are size and delivery choices, a size guide and fabric details.">
+<meta name="description" content="Nocturnal by VYR. A midnight navy hoodie with a full ribcage and spine across the back. RM90.">
+<meta property="og:title" content="Nocturnal by VYR">
+<meta property="og:description" content="A midnight navy hoodie with a full ribcage and spine across the back. RM90.">
+<meta property="og:image" content="https://oshez.github.io/vyr-nocturnal/img/share.jpg">
+<meta property="og:url" content="https://oshez.github.io/vyr-nocturnal/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070b17">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Imbue:opsz,wght@10..100,300..400&family=Instrument+Sans:wght@400..600&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+</head>
+<body>
+<header id="top">
+  <a class="brand" href="#film" aria-label="VYR, back to the start"></a>
+  <a class="pill" href="#order" id="jump">Buy, RM90</a>
+</header>
+
+<main>
+<section id="film" aria-label="Nocturnal hoodie">
+  <div id="stage">
+    <div class="brand" id="big"></div>
+    <canvas id="c" role="img" aria-label="The Nocturnal hoodie in midnight navy, turning as you scroll"></canvas>
+    <div id="dark"></div>
+    <img id="ink" class="glow" alt="A ribcage and spine printed in blue across the back">
+    <img id="heart" class="glow" alt="A red heart behind the ribs">
+    <div id="first"><h1>Nocturnal</h1><p>Scroll</p></div>
+    <div class="line" id="l1"><h2>A hood with two layers.</h2><p>The cord matches the fleece.</p></div>
+    <div class="line" id="l2"><h2>Cuffs stitched twice.</h2><p>The ribbing has spandex in it.</p></div>
+    <div class="line" id="l3"><h2>Heart on your back.</h2></div>
+    <div id="spine" aria-hidden="true"></div>
+    <form id="order">
+      <h2>Nocturnal</h2>
+      <p class="price">RM90</p>
+      <fieldset class="sizes"><legend>Size</legend>
+        <label><input type="radio" name="size" id="size-m" value="M"><span>M</span></label>
+        <label><input type="radio" name="size" id="size-l" value="L"><span>L</span></label>
+        <label><input type="radio" name="size" id="size-xl" value="XL"><span>XL</span></label>
+        <label><input type="radio" name="size" id="size-2xl" value="2XL"><span>2XL</span></label>
+      </fieldset>
+      <fieldset class="get"><legend>Getting it</legend>
+        <label><input type="radio" name="get" id="get-deliver" value="deliver" checked><span>Deliver <b>RM10</b></span></label>
+        <label><input type="radio" name="get" id="get-collect" value="collect"><span>Collect <b>Free</b></span></label>
+      </fieldset>
+      <button class="buy" id="pay">Choose a size</button>
+      <p id="note" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<section id="crew">
+  <img src="img/crew.webp" width="886" height="439" loading="lazy" alt="Five people wearing the Nocturnal hoodie at night, with the Petronas Towers behind them">
+  <div><h2>Built for the hours when the city stays awake.</h2><p>It’s <time id="clock">late</time> in Kuala Lumpur.</p></div>
+</section>
+
+<section id="sizes">
+  <div>
+    <h2>Size guide</h2>
+    <p>Measured flat, in <span id="unit-name">inches</span>, give or take 5%.</p>
+    <button id="unit" type="button">Show in cm</button>
+  </div>
+  <figure>
+    <img src="img/front.webp" width="950" height="900" loading="lazy" alt="Front of the hoodie, with a line showing where the chosen measurement is taken">
+    <svg viewBox="0 0 950 900" aria-hidden="true">
+      <g id="m-chest"><path d="M284 412H674M284 398v28M674 398v28"/><text x="479" y="396">Chest</text></g>
+      <g id="m-length"><path d="M350 132V864M336 132h28M336 864h28"/><text x="372" y="700" class="l">Length</text></g>
+      <g id="m-shoulder"><path d="M178 262H776M178 248v28M776 248v28"/><text x="400" y="246">Shoulder</text></g>
+      <g id="m-sleeve"><path d="M778 262C806 330 812 400 822 490C846 590 896 690 908 846M764 268l27 -12M894 848l28 -3"/><text x="800" y="596" class="r">Sleeve</text></g>
+    </svg>
+  </figure>
+  <table>
+    <thead><tr><td></td><th scope="col"><button type="button" data-size="M">M</button></th><th scope="col"><button type="button" data-size="L">L</button></th><th scope="col"><button type="button" data-size="XL">XL</button></th><th scope="col"><button type="button" data-size="2XL">2XL</button></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><button type="button" data-m="chest">Chest</button></th><td>21</td><td>22</td><td>24</td><td>25</td></tr>
+      <tr><th scope="row"><button type="button" data-m="length">Length</button></th><td>26</td><td>27</td><td>28</td><td>29</td></tr>
+      <tr><th scope="row"><button type="button" data-m="shoulder">Shoulder</button></th><td>17.5</td><td>18.5</td><td>19.5</td><td>20.5</td></tr>
+      <tr><th scope="row"><button type="button" data-m="sleeve">Sleeve</button></th><td>23</td><td>23.5</td><td>24</td><td>24.5</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="facts">
+  <div><h2>Fabric</h2><p>285 g/m² fleece, half cotton and half polyester, already preshrunk. The ribbing has spandex in it, and the label tears away.</p></div>
+  <div><h2>Delivery</h2><p>RM10. Or collect it yourself at Sunway Campus, Bandar Sunway, for free.</p></div>
+</section>
+</main>
+
+<footer><a class="brand" href="#film" aria-label="VYR, back to the start"></a><div id="hem" aria-hidden="true"></div></footer>
+<script src="site.js"></script>
+</body>
+</html>
