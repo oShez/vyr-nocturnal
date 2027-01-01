@@ -2,6 +2,8 @@
 // Paste the checkout link here. {size} and {get} are filled in: M, L, XL or 2XL, and deliver or collect.
 // When orders open, also add an "offers" block (price 90, MYR) to the product data in index.html.
 const CHECKOUT = '';
+// Until then the button copies the order as a message and opens a chat with this Instagram account.
+const INSTAGRAM = 'vyr.hq';
 
 const $ = id => document.getElementById(id), all = s => [...document.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;   // calm: no zooms, wipes or glides. The film still eases after the scroll, because without that every wheel click is a hard jump
 const clamp = x => Math.min(1, Math.max(0, x)), seg = (p, a, b) => clamp((p - a) / (b - a)), ease = (p, a, b) => { const t = seg(p, a, b); return t * t * (3 - 2 * t) };
@@ -100,9 +102,9 @@ const cells = all('tbody td').map(d => [d, +d.textContent]), chart = all('tbody 
 function back(v) { if (spinTo !== v) { spinTo = v; $('turn').textContent = v ? 'See the front' : 'See the back' } }
 function update() {
   const s = pick(), n = NAMES.indexOf(s), total = form.elements.get.value === 'deliver' ? 100 : 90; form.classList.remove('nudge'); long = [26, 27, 28, 29][n] || 0;
-  $('pay').textContent = !s ? 'Choose a size' : CHECKOUT ? `Buy size ${s}, RM${total}` : 'Orders aren’t open yet'; $('pay').classList.toggle('shut', !!s && !CHECKOUT);
+  $('pay').textContent = !s ? 'Choose a size' : CHECKOUT ? `Buy size ${s}, RM${total}` : `Message us for size ${s}`;
   jump.textContent = (CHECKOUT ? s ? `Buy size ${s}` : 'Buy' : s ? `Size ${s}` : 'See sizes') + ', RM90';   // the hoodie's own price. The total shows where delivery is chosen
-  $('note').textContent = (total === 100 ? 'RM100 with delivery.' : 'RM90, collected from Sunway Campus, Bandar Sunway.') + (CHECKOUT ? '' : s ? ' This page will remember your size.' : ' Orders aren’t open yet.');
+  $('note').textContent = (total === 100 ? 'RM100 with delivery.' : 'RM90, collected at Sunway Campus.') + (CHECKOUT || !s ? '' : ' We’ll copy your order to paste in our Instagram chat.');
   $('fit').textContent = s ? `${chart[0][n].textContent} ${cm ? 'cm' : 'inches'} across the chest, ${chart[1][n].textContent} long.` : 'Relaxed cut, dropped shoulders.';
   all('button[data-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === s));
   chart.forEach(r => r.forEach((d, i) => d.classList.toggle('on', i === n)));
@@ -111,10 +113,14 @@ function update() {
 const KEEP = 'vyr-size';                                                     // the chosen size survives a closed tab. Private windows may refuse, which is fine
 const save = () => { try { localStorage.setItem(KEEP, pick()) } catch {} };
 form.onchange = () => { update(); save() };
-form.onsubmit = e => {
+form.onsubmit = async e => {
   e.preventDefault(); const s = pick();
   if (!s) { form.classList.add('nudge'); $('note').textContent = 'Pick a size first.'; return }
-  if (!CHECKOUT) return;
+  if (!CHECKOUT) {
+    const text = `Hi VYR, I’d like the Nocturnal hoodie in size ${s}, ${form.elements.get.value === 'deliver' ? 'delivered (RM100)' : 'collected at Sunway Campus (RM90)'}.`;
+    try { await navigator.clipboard.writeText(text) } catch {}                  // the chat still opens if copying is refused
+    location.href = `https://ig.me/m/${INSTAGRAM}`; return;
+  }
   location.href = CHECKOUT.replace('{size}', encodeURIComponent(s)).replace('{get}', form.elements.get.value);
 };
 $('turn').onclick = () => back(spinTo ? 0 : 1);
