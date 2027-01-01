@@ -136,8 +136,18 @@ footer{margin-top:96px;position:relative;overflow:hidden}
 footer .brand{width:50vw;margin:0 auto -5.5vw}
 footer img{position:relative;width:100%;height:220px;object-fit:cover;object-position:50% 0;filter:saturate(.6) brightness(.95)}
 
+/* no script, or it failed to arrive: one still picture with the facts, and the rest of the page as normal */
+.bare{display:none}
+html:not(.js) :is(#c,#turn,#order,#jump,#heart,#truth,#lights,#unit,#yours,#send,.tip,#first p){display:none}
+html:not(.js) #film,html:not(.js) #stage{height:100vh;height:100svh;--bar:0px}
+html:not(.js) #first{opacity:1;visibility:visible}
+html:not(.js) #first .bare{display:block}
+html:not(.js) #flood{top:0;background:url(img/bigL000.webp) 50% 50%/cover no-repeat}
+html:not(.js) #flood::before{display:none}
+
 /* phones and narrow tablets use the upright film */
 @media(max-aspect-ratio:1/1){
+ html:not(.js) #flood{background-image:url(img/bigP000.webp)}
  #big{top:72px;width:104vw}
  #first{text-align:left;bottom:calc(24px + var(--bar,0px))}
  #first p{margin-top:0}

@@ -1,5 +1,6 @@
 {
 // Paste the checkout link here. {size} and {get} are filled in: M, L, XL or 2XL, and deliver or collect.
+// When orders open, also add an "offers" block (price 90, MYR) to the product data in index.html.
 const CHECKOUT = '';
 
 const $ = id => document.getElementById(id), all = s => [...document.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;   // calm: no zooms, wipes or glides. The film still eases after the scroll, because without that every wheel click is a hard jump
